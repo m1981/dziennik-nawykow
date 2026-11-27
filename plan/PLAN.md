@@ -7,7 +7,7 @@
 | Autor | agent (oficer), 2026-11-26 |
 | Następny krok | weryfikacja przez niezależnego agenta, potem bramka 1 (podpis operatora) |
 
-Aplikacja próbna: służy do sprawdzenia procesu wytwarzania (harnessu) na prawdziwym, małym produkcie. Nie trafia do sklepów; wydanie kończy się dystrybucją testową na urządzeniach operatora. Liczby i progi w tym planie to propozycje autora — stają się obowiązujące dopiero po podpisie w bramce 1. Identyfikatory są tymczasowe (schemat czeka na decyzję).
+Aplikacja próbna: służy do sprawdzenia procesu wytwarzania (harnessu) na prawdziwym, małym produkcie. Nie trafia do sklepów. Operator nie ma konta Apple Developer, więc wydanie kończy się dowodami z CI, a nie instalacją na iPhonie (rozdz. 9). Liczby i progi w tym planie to propozycje autora — stają się obowiązujące dopiero po podpisie w bramce 1. Identyfikatory są tymczasowe (schemat czeka na decyzję).
 
 ## 1. Cele i miary sukcesu
 
@@ -39,9 +39,11 @@ Ocena tej miary (bramka 6) jest w modelu odroczona; miara jest tu po to, żeby f
 
 1. Każde wymaganie funkcji z zakresu wydania jest przetestowane (stan wyliczany przez mechanizm).
 2. Nie ma problemu w stanie „zgłoszony” ani niezamkniętego problemu, który blokuje wydanie.
-3. Operator przeszedł ręcznie główne ścieżki na iPhonie i na telefonie z Androidem, na artefaktach z raportu gotowości.
-4. Aplikacja instaluje się z dystrybucji testowej na obu urządzeniach operatora.
-5. Dane użytkownika są na miejscu po zamknięciu i ponownym uruchomieniu aplikacji oraz po aktualizacji z poprzedniego wydania.
+3. CI zbudowało z commitu kandydata dwa artefakty i zapisało ich skróty w raporcie gotowości: pakiet APK dla Androida i aplikację dla symulatora iOS.
+4. CI uruchomiło na emulatorze Androida i na symulatorze iOS zapisane przejście głównych ścieżek i dołączyło nagrania obu przebiegów; operator obejrzał oba nagrania w bramce 4.
+5. Dane użytkownika są na miejscu po zamknięciu i ponownym uruchomieniu aplikacji oraz po aktualizacji z poprzedniego wydania (sprawdzane testem automatycznym na obu systemach).
+
+Dodatkowo, bez wpływu na kryteria: operator może zainstalować APK na własnym telefonie z Androidem.
 
 ## 5. Progi jakości (kod wspólny)
 
@@ -49,7 +51,7 @@ Ocena tej miary (bramka 6) jest w modelu odroczona; miara jest tu po to, żeby f
 |---|---|---|---|
 | Pokrycie linii kodu wspólnego testami | co najmniej 80% | Kover, na testach uruchamianych na JVM | próg domyślny dla każdego modułu kodu wspólnego |
 | Testy mutacyjne | nieustalony w REL-0.1 | do wyboru | patrz ryzyko R-02; próg do ustalenia przed REL-0.2 przez ponowne otwarcie planu |
-| Kod specyficzny dla iOS | bez progu | testy ręczne operatora w bramce 4 | zgodnie z decyzją o progach dla kodu iOS |
+| Kod specyficzny dla iOS | bez progu | przypadki sprawdzane przez operatora w bramce 4 na nagraniu z symulatora | zgodnie z decyzją o progach dla kodu iOS; forma „na nagraniu” wynika z rozdz. 9 |
 
 Progi dla poszczególnych modułów zostaną dopisane po zatwierdzeniu architektury (bramka 2a), przez ponowne otwarcie planu; do tego czasu obowiązuje próg domyślny.
 
@@ -82,8 +84,24 @@ Założenia: jedna osoba zatwierdzająca (operator) i agenci AI jako wykonawcy; 
 
 | ID | Ryzyko | Skutek | Co z nim robimy |
 |---|---|---|---|
-| R-01 | Budowanie i dystrybucja testowa na iOS wymaga komputera lub runnera z macOS i konta Apple Developer. | Bez nich bramki 4 i 5 da się przejść tylko na Androidzie. | Potwierdzić u operatora przed szkieletem. |
+| R-01 | Operator nie ma konta Apple Developer. Budowanie dla iOS wymaga runnera z macOS; w prywatnym repozytorium darmowy przydział to rząd 200 minut macOS miesięcznie. | Aplikacji nie da się zainstalować na iPhonie; częste budowanie dla iOS wyczerpie przydział. | Forma dostarczenia z rozdz. 9; zadanie iOS w CI tylko dla kandydata wydania i raz dziennie. |
 | R-02 | Nie ma potwierdzonego narzędzia do testów mutacyjnych dla kodu Kotlin Multiplatform (znane narzędzie dla JVM ma płatną wtyczkę do Kotlina). | Próg mutacji może być niemierzalny. | REL-0.1 bez progu mutacji; decyzja przed REL-0.2. |
 | R-03 | Wybór sposobu budowy interfejsu (wspólny czy osobny dla każdego systemu) wpływa na to, ile kodu podlega progom, a ile testom ręcznym. | Zmiana po REL-0.1 byłaby kosztowna. | Rozstrzygnąć w architekturze (bramka 2a). |
 | R-04 | Uwaga operatora jest wąskim gardłem; każda funkcja to kilka podpisów. | Praca stoi w kolejce do decyzji. | Bramka 2 per funkcja; liczyć czas oczekiwania na decyzję w REL-0.1. |
 | R-05 | Szkielet harnessu rośnie kosztem produktu. | Brak postępu aplikacji. | Osobny element zakresu (ZAK-N1), osobny wskaźnik. |
+
+## 9. Forma dostarczenia
+
+Propozycja autora; wybór należy do operatora i zapada razem z podpisem w bramce 1.
+
+| Wariant | Co jest dostarczeniem | Co sprawdza operator | Co tracimy | Koszt |
+|---|---|---|---|---|
+| **W1 — dowody z CI (rekomendowany, przyjęty w rozdz. 4)** | APK dla Androida i aplikacja dla symulatora iOS zbudowane przez CI, ze skrótami w rekordzie wydania | nagrania głównych ścieżek z emulatora i symulatora; opcjonalnie APK na własnym telefonie | odczucie aplikacji w ręku na iPhonie; testy na prawdziwym urządzeniu iOS | minuty macOS w CI |
+| W2 — tylko Android, iOS później | APK dla Androida | APK na telefonie albo nagranie z emulatora | wczesne wykrycie różnic między systemami; ryzyko iOS odkryte późno | brak |
+| W3 — druga platforma zastępcza: komputer | APK i aplikacja na komputer zbudowana z tego samego kodu wspólnego | aplikacja na własnym komputerze i APK | cały łańcuch narzędzi iOS | brak |
+| W4 — pełne iOS | dystrybucja testowa na iPhone'a | aplikacja na obu telefonach | nic | konto Apple Developer (opłata roczna) i dostęp do macOS |
+
+Dlaczego W1: celem próby jest sprawdzenie procesu, a W1 zachowuje to, co proces ma pokazać — dwa systemy z jednego kodu, łańcuch commit → artefakt → rekord wydania i decyzję operatora opartą na dowodzie — bez konta Apple. Jeśli przydział minut macOS okaże się za mały, plan przechodzi na W2 przez ponowne otwarcie.
+
+Skutek dla procesu: w bramce 4 „ręczne przejście głównych ścieżek” oznacza w W1 obejrzenie nagrań z CI; wymaga to doprecyzowania jednego warunku w modelu stanu harnessu.
+
