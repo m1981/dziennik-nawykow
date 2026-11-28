@@ -2,124 +2,135 @@
 
 | Pole | Wartość |
 |---|---|
-| Obiekt | PLAN (model stanu harnessu 0.7.1) |
-| Stan | **wstępny** — wersja po uwagach z przeglądu nr 1 (`przeglady/PLAN-przeglad-01.md`); ta treść nie była jeszcze weryfikowana ani zatwierdzona |
-| Autor | agent (oficer), 2026-11-26 |
-| Następny krok | weryfikacja zmian przez niezależnego agenta, potem bramka 1 (podpis operatora) |
+| Obiekt | PLAN (model stanu harnessu 0.8) |
+| Stan | **wstępny** — nowa treść po zmianie stosu z Kotlina na web; nie była weryfikowana ani zatwierdzona |
+| Autor | agent (oficer), 2026-11-28 |
+| Poprzednia wersja | Kotlin, iOS i Android; przegląd nr 1 (`przeglady/PLAN-przeglad-01.md`) dotyczył tamtej treści |
+| Następny krok | weryfikacja przez niezależnego agenta, potem bramka 1 (podpis operatora) |
 
-Aplikacja próbna: służy do sprawdzenia procesu wytwarzania (harnessu) na prawdziwym, małym produkcie. Nie trafia do sklepów. Operator nie ma konta Apple Developer, więc wydanie kończy się dowodami z CI, a nie instalacją na iPhonie (rozdz. 9). Liczby i progi w tym planie to propozycje autora — stają się obowiązujące dopiero po podpisie w bramce 1. Identyfikatory są tymczasowe (schemat czeka na decyzję).
+Aplikacja próbna: służy do sprawdzenia procesu wytwarzania (harnessu) na prawdziwym, małym produkcie. **Etap 1 (ten plan): aplikacja w przeglądarce**, żeby proces sprawdzać bez ciężkiego łańcucha narzędzi. **Etap 2: ta sama próba na Kotlinie dla iOS i Androida** (rozdz. 11). Liczby i progi to propozycje autora — obowiązują dopiero po podpisie w bramce 1. Identyfikatory są tymczasowe (schemat czeka na decyzję).
 
 ## 1. Cele i miary sukcesu
 
 | ID | Cel (hipoteza) | Miara sukcesu |
 |---|---|---|
-| CEL-01 | Osoba, która chce wyrobić nawyk, wraca do aplikacji codziennie, bo odhaczenie dnia zajmuje kilka sekund, a widoczna seria zachęca, żeby jej nie przerwać. | W 14-dniowej próbie operator i co najmniej 2 inne osoby używają aplikacji; co najmniej 2 z 3 osób odhaczają nawyk w co najmniej 10 z 14 dni. Próba odbywa się na telefonach z Androidem (APK instalowany z pliku); przy formie dostarczenia W1 miara nie obejmuje iOS. |
+| CEL-01 | Osoba, która chce wyrobić nawyk, wraca do aplikacji codziennie, bo odhaczenie dnia zajmuje kilka sekund, a widoczna seria zachęca, żeby jej nie przerwać. | W 14-dniowej próbie operator i co najmniej 2 inne osoby używają aplikacji na własnych telefonach (pod adresem wydania); co najmniej 2 z 3 osób odhaczają nawyk w co najmniej 10 z 14 dni. Dane zostają na telefonach, więc wynik podaje każda osoba sama. |
 
 Ocena tej miary (bramka 6) jest w modelu odroczona; miara jest tu po to, żeby funkcje miały do czego się odnosić.
 
-## 2. Funkcje
+## 2. Platformy docelowe
+
+| ID | Platforma | W CI | U operatora |
+|---|---|---|---|
+| PLT-A | przeglądarka Chrome na telefonie z Androidem | silnik Chromium, układ ekranu telefonu | własny telefon, jeśli ma Androida |
+| PLT-B | przeglądarka Safari na iPhonie | silnik WebKit, układ ekranu telefonu | własny telefon, jeśli ma iPhone'a |
+
+Silniki w CI przybliżają przeglądarki na telefonach, ale nimi nie są; dlatego bramka 4 obejmuje sprawdzenie na prawdziwym telefonie operatora.
+
+## 3. Funkcje
 
 | ID | Typ | Funkcja (co użytkownik może zrobić) | Cel |
 |---|---|---|---|
-| ZAK-01 | funkcja | Prowadzić listę nawyków: dodać nawyk, zmienić jego nazwę, usunąć go. Lista zostaje po zamknięciu aplikacji. | CEL-01 |
+| ZAK-01 | funkcja | Prowadzić listę nawyków: dodać nawyk, zmienić jego nazwę, usunąć go. Lista zostaje po zamknięciu przeglądarki. | CEL-01 |
 | ZAK-02 | funkcja | Odhaczyć nawyk jako wykonany dzisiaj i cofnąć odhaczenie. | CEL-01 |
 | ZAK-03 | funkcja | Zobaczyć bieżącą serię dni i ostatnie 30 dni każdego nawyku. | CEL-01 |
-| ZAK-04 | funkcja | Ustawić dla nawyku jedno codzienne przypomnienie o wybranej godzinie, zmienić godzinę i wyłączyć przypomnienie. | CEL-01 |
+| ZAK-04 | funkcja | Dodać aplikację do ekranu głównego telefonu i używać jej bez połączenia z siecią. | CEL-01 |
 | ZAK-N1 | narzędzia | Szkielet harnessu v0: konwencje plików, kontrole w CI, scenariusze jako testy reguł. | — |
 
-## 3. Wydania
+## 4. Wydania
 
 | ID | Zakres (lista funkcji) | Po co w tej kolejności |
 |---|---|---|
-| REL-0.1 | ZAK-01 | Najmniejsza rzecz, która przechodzi bramki 1–5: dane zapisane lokalnie, dwa systemy. Nie obejmuje aktualizacji z poprzedniego wydania ani progu mutacji. Scenariusz SC-01. |
+| REL-0.1 | ZAK-01 | Najmniejsza rzecz, która przechodzi bramki 1–5: dane zapisane w przeglądarce, dwie platformy. Nie obejmuje aktualizacji z poprzedniego wydania. Scenariusz SC-01. |
 | REL-0.2 | ZAK-02, ZAK-03 | Pierwsza wersja, której da się używać. Drugi przyrost po wydaniu. Zachowanie historii przy usunięciu nawyku jest wymaganiem ZAK-02. |
-| REL-0.3 | ZAK-04 | Element zależny od systemu (powiadomienia); na iOS sprawdzany przez operatora na nagraniu z symulatora (rozdz. 9). |
+| REL-0.3 | ZAK-04 | Element, który na każdej platformie działa inaczej; sprawdzany przez operatora ręcznie na własnym telefonie. |
 
-## 4. Kryteria wydania (dla każdego wydania)
+## 5. Kryteria wydania (dla każdego wydania)
 
 1. Każde wymaganie funkcji z zakresu wydania jest przetestowane (stan wyliczany przez mechanizm).
 2. Nie ma problemu w stanie „zgłoszony” ani niezamkniętego problemu, który blokuje wydanie.
-3. CI zbudowało z commitu kandydata dwa artefakty i zapisało ich skróty w raporcie gotowości: pakiet APK dla Androida i aplikację dla symulatora iOS.
-4. CI uruchomiło na emulatorze Androida i na symulatorze iOS zapisane przejście głównych ścieżek i dołączyło nagrania obu przebiegów; operator obejrzał oba nagrania w bramce 4. Nagrania powstają w tym samym przebiegu CI, na zainstalowanych artefaktach z kryterium 3; raport gotowości zawiera skróty plików nagrań i identyfikator przebiegu.
-5. Dane użytkownika są na miejscu po zamknięciu i ponownym uruchomieniu aplikacji oraz, od REL-0.2, po aktualizacji z artefaktu poprzedniego wydania (test automatyczny na obu systemach).
+3. CI zbudowało z commitu kandydata jeden artefakt — paczkę plików strony — i zapisało jego skrót w raporcie gotowości.
+4. CI uruchomiło na tej paczce testy głównych ścieżek na obu platformach (PLT-A, PLT-B); raport gotowości zawiera wynik i identyfikator przebiegu.
+5. Paczka kandydata jest dostępna pod adresem podglądu; strona pokazuje skrót paczki, a operator w bramce 4 porównał go z raportem gotowości i przeszedł ręcznie główne ścieżki na własnym telefonie.
+6. Dane użytkownika są na miejscu po zamknięciu i ponownym otwarciu przeglądarki oraz, od REL-0.2, po przejściu z poprzedniego wydania na nowe (test automatyczny na obu platformach, na danych zapisanych przez poprzednie wydanie).
 
-Główne ścieżki wydania to lista zatwierdzana przez operatora w bramce 2 razem z wymaganiami funkcji (co najmniej jedna ścieżka na funkcję z zakresu wydania). Nagrania obejmują wszystkie ścieżki z listy.
+Główne ścieżki wydania to lista zatwierdzana przez operatora w bramce 2 razem z wymaganiami funkcji (co najmniej jedna ścieżka na funkcję z zakresu wydania).
 
-Dodatkowo, bez wpływu na kryteria: operator może zainstalować APK na własnym telefonie z Androidem.
+## 6. Progi jakości
 
-## 5. Progi jakości (kod wspólny)
-
-| Miara | Próg | Narzędzie pomiaru | Uwaga |
+| Kod | Miara | Próg | Narzędzie pomiaru |
 |---|---|---|---|
-| Pokrycie linii kodu wspólnego testami | co najmniej 80% | Kover, na testach uruchamianych na JVM | próg domyślny dla każdego modułu kodu wspólnego |
-| Testy mutacyjne | nieustalony w REL-0.1 | do wyboru | patrz ryzyko R-02; próg do ustalenia przed REL-0.2 przez ponowne otwarcie planu |
-| Kod specyficzny dla iOS | bez progu | przypadki sprawdzane przez operatora w bramce 4 na nagraniu z symulatora | zgodnie z decyzją o progach dla kodu iOS; forma „na nagraniu” wynika z rozdz. 9 |
+| logika (moduły bez dostępu do ekranu i pamięci przeglądarki) | pokrycie linii testami jednostkowymi | co najmniej 90% | pomiar pokrycia wbudowany w środowisko uruchomieniowe testów |
+| logika | wynik testów mutacyjnych | co najmniej 60% zabitych mutantów | StrykerJS |
+| warstwa ekranu i zapisu danych | bez progu liczbowego | testy głównych ścieżek na obu platformach | Playwright |
+| zachowanie zależne od platformy (ZAK-04) | bez progu | przypadki ręczne operatora w bramce 4 | — |
 
-Progi dla poszczególnych modułów zostaną dopisane po zatwierdzeniu architektury (bramka 2a), przez ponowne otwarcie planu, o ile narzędzie pozwala sprawdzać próg osobno dla modułu — do potwierdzenia przed bramką 2a; do tego czasu obowiązuje próg domyślny.
+Podział kodu na „logikę” i „warstwę ekranu i zapisu” ustala architektura (bramka 2a); progi dla nazwanych modułów zostaną dopisane przez jedno ponowne otwarcie planu po bramce 2a, o ile narzędzia pozwalają sprawdzać próg osobno dla modułu.
 
-## 6. Lista „nie robimy”
+## 7. Lista „nie robimy”
 
-- konta, logowanie, dane osobowe na serwerze;
+- konta, logowanie, dane osobowe na serwerze; jakikolwiek własny serwer;
 - synchronizacja między urządzeniami i kopia w chmurze;
 - publikacja w App Store i Google Play;
 - statystyki, wykresy i podsumowania poza serią i ostatnimi 30 dniami;
 - udostępnianie, znajomi, rankingi;
-- widżety, zegarek, tablet;
-- więcej niż jedno przypomnienie na nawyk; nawyki inne niż codzienne;
+- przypomnienia i powiadomienia;
+- nawyki inne niż codzienne;
 - import i eksport danych;
 - płatności i reklamy;
-- języki inne niż polski.
+- języki inne niż polski;
+- układ dla komputera i tabletu (aplikacja ma działać, ale nie jest dla nich projektowana);
+- biblioteki i frameworki w kodzie aplikacji.
 
-## 7. Budżet wydania (wskaźnik, nie blokada)
+## 8. Budżet wydania (wskaźnik, nie blokada)
 
 | Wydanie | Wymagań | Dni kalendarzowych | Koszt agentów |
 |---|---|---|---|
-| REL-0.1 | do 6 | do 7 od zatwierdzenia architektury | nieustalony — brak danych; zmierzyć w REL-0.1 |
-| REL-0.2 | do 10 | do 7 od zatwierdzenia wymagań ostatniej funkcji z zakresu wydania (bramka 2) | do ustalenia po REL-0.1 |
-| REL-0.3 | do 6 | do 7 od zatwierdzenia wymagań funkcji (bramka 2) | do ustalenia po REL-0.1 |
-
-Minuty macOS w CI: do 60 na wydanie, w tym próby naprawy błędów iOS; zużycie zapisane w raporcie gotowości. Po przekroczeniu 75% miesięcznego przydziału praca nad iOS staje do decyzji operatora.
+| REL-0.1 | do 6 | do 4 od zatwierdzenia architektury (bramka 2a) | nieustalony — brak danych; zmierzyć w REL-0.1 |
+| REL-0.2 | do 10 | do 4 od zatwierdzenia wymagań ostatniej funkcji z zakresu wydania (bramka 2) | do ustalenia po REL-0.1 |
+| REL-0.3 | do 6 | do 4 od zatwierdzenia wymagań funkcji (bramka 2) | do ustalenia po REL-0.1 |
 
 Czas oczekiwania na decyzje operatora jest liczony osobno (R-04). Przekroczenie wskaźnika jest zapisywane w raporcie gotowości i omawiane w bramce 4.
 
-Praca nad narzędziami (ZAK-N1) jest liczona osobno i nie wchodzi do postępu produktu. Budowanie i nagrywanie na obu systemach w CI należy do ZAK-N1 i ma działać na pustej aplikacji przed zatwierdzeniem architektury.
+Praca nad narzędziami (ZAK-N1) jest liczona osobno i nie wchodzi do postępu produktu. Budowanie paczki, testy na obu platformach i adres podglądu należą do ZAK-N1 i mają działać na pustej stronie przed zatwierdzeniem architektury.
 
-## 8. Założenia i ryzyka
+## 9. Założenia i ryzyka
 
 Założenia:
-- jedna osoba zatwierdzająca (operator) i agenci AI jako wykonawcy; wspólna logika w Kotlin Multiplatform; interfejs — do rozstrzygnięcia w architekturze;
-- każdy moduł kodu wspólnego ma cel JVM (obok Androida i iOS), żeby testy wspólne uruchamiać na JVM i mierzyć Koverem; kod w zestawach źródeł iOS nie jest mierzony;
-- APK wszystkich wydań są podpisane jednym kluczem przechowywanym jako sekret CI; artefakty każdego wydania są przechowywane trwale razem z rekordem wydania, nie jako artefakty przebiegu CI.
+- jedna osoba zatwierdzająca (operator) i agenci AI jako wykonawcy;
+- kod aplikacji to HTML, CSS i JavaScript bez bibliotek, frameworków i kroku przekształcania kodu; zależności są wyłącznie narzędziowe (testy, pomiary), z zablokowanymi wersjami;
+- dane użytkownika są tylko w pamięci przeglądarki na jego urządzeniu;
+- artefakty każdego wydania są przechowywane trwale razem z rekordem wydania.
 
 | ID | Ryzyko | Skutek | Co z nim robimy |
 |---|---|---|---|
-| R-01 | Operator nie ma konta Apple Developer. Budowanie dla iOS wymaga runnera z macOS; w prywatnym repozytorium darmowy przydział to 12 USD miesięcznie na wszystkie runnery, czyli najwyżej około 190 minut macOS, jeśli nic innego go nie zużywa. | Aplikacji nie da się zainstalować na iPhonie; częste budowanie dla iOS wyczerpie przydział. | Forma dostarczenia z rozdz. 9. Zadanie iOS w CI tylko dla kandydata wydania i na żądanie operatora, w budżecie minut z rozdz. 7. |
-| R-02 | Nie ma potwierdzonego narzędzia do testów mutacyjnych dla kodu Kotlin Multiplatform (znane narzędzie dla JVM ma płatną wtyczkę do Kotlina). | Próg mutacji może być niemierzalny. | REL-0.1 bez progu mutacji; decyzja przed REL-0.2. |
-| R-03 | Wybór sposobu budowy interfejsu (wspólny czy osobny dla każdego systemu) wpływa na to, ile kodu podlega progom, a ile testom ręcznym. | Zmiana po REL-0.1 byłaby kosztowna. | Rozstrzygnąć w architekturze (bramka 2a). |
-| R-04 | Uwaga operatora jest wąskim gardłem; każda funkcja to kilka podpisów. | Praca stoi w kolejce do decyzji. | Bramka 2 per funkcja; liczyć czas oczekiwania na decyzję w REL-0.1. Planowane ponowne otwarcia planu (próg mutacji, progi modułów) są łączone w jedno, po bramce 2a. |
+| R-01 | Adres podglądu wymaga miejsca, które udostępnia stronę. Strona z prywatnego repozytorium może wymagać płatnego planu; alternatywą jest repozytorium publiczne albo usługa zewnętrzna. | Bez adresu operator nie sprawdzi wydania na telefonie. | Wybór w rozdz. 10; rozstrzyga operator podpisem. |
+| R-02 | Przeglądarka może usunąć dane strony, której użytkownik długo nie otwierał albo której nie dodał do ekranu głównego; zasady różnią się między platformami. | Utrata historii nawyków — najgorszy defekt w tej aplikacji. | Sprawdzić zasady obu platform przed architekturą; wymaganie o trwałości danych w ZAK-01; ZAK-04 zmniejsza ryzyko. |
+| R-03 | Dodanie do ekranu głównego i praca bez sieci działają inaczej na każdej platformie i nie dają się w pełni sprawdzić w CI. | ZAK-04 opiera się na sprawdzeniu ręcznym. | Przypadki ręczne operatora w bramce 4; REL-0.3 jako ostatnie. |
+| R-04 | Uwaga operatora jest wąskim gardłem; każda funkcja to kilka podpisów. | Praca stoi w kolejce do decyzji. | Bramka 2 per funkcja; liczyć czas oczekiwania na decyzję; ponowne otwarcia planu łączone w jedno, po bramce 2a. |
 | R-05 | Szkielet harnessu rośnie kosztem produktu. | Brak postępu aplikacji. | Osobny element zakresu (ZAK-N1), osobny wskaźnik. |
-| R-06 | Błędy iOS da się odtwarzać tylko w CI; każda iteracja zużywa minuty macOS. Emulator i symulator w CI bywają niestabilne. | Nieprzewidywalne zużycie przydziału; fałszywe porażki przebiegów. | Limit minut na wydanie w budżecie (rozdz. 7); ponowienie przebiegu nie liczy się jako zmiana. |
+| R-06 | Proces sprawdzony na łatwym stosie daje fałszywą pewność co do docelowego. | Kłopoty z Kotlinem, iOS i Androidem wyjdą dopiero w etapie 2. | Warunek przejścia do etapu 2 zapisany z góry (rozdz. 11); ryzyka mobilne zachowane w rejestrze. |
 
-## 9. Forma dostarczenia
+## 10. Forma dostarczenia
 
-Propozycja autora; wybór należy do operatora i zapada razem z podpisem w bramce 1.
+Dostarczeniem jest paczka plików strony zbudowana przez CI, ze skrótem w rekordzie wydania, dostępna pod stałym adresem wydania. Kandydat jest dostępny pod adresem podglądu.
 
-| Wariant | Co jest dostarczeniem | Co sprawdza operator | Co tracimy | Koszt |
-|---|---|---|---|---|
-| **W1 — dowody z CI (rekomendowany, przyjęty w rozdz. 4)** | APK dla Androida i aplikacja dla symulatora iOS zbudowane przez CI, ze skrótami w rekordzie wydania | nagrania głównych ścieżek z emulatora i symulatora; opcjonalnie APK na własnym telefonie | odczucie aplikacji w ręku na iPhonie; testy na prawdziwym urządzeniu iOS | minuty macOS w CI |
-| W1p — jak W1, repozytorium publiczne | jak W1 | jak W1 | prywatność kodu i historii | brak: standardowe runnery są bezpłatne |
-| W2 — tylko Android, iOS później | APK dla Androida | APK na telefonie albo nagranie z emulatora | wczesne wykrycie różnic między systemami; ryzyko iOS odkryte późno | brak |
-| W3 — druga platforma zastępcza: komputer | APK i aplikacja na komputer zbudowana z tego samego kodu wspólnego | aplikacja na własnym komputerze i APK | cały łańcuch narzędzi iOS | brak |
-| W4 — pełne iOS | dystrybucja testowa na iPhone'a | aplikacja na obu telefonach | nic | konto Apple Developer (opłata roczna) i dostęp do macOS |
+| Wariant | Gdzie jest adres | Co tracimy | Koszt |
+|---|---|---|---|
+| **H1 — strona z repozytorium, repozytorium publiczne (rekomendowany)** | usługa stron przy repozytorium | prywatność kodu i historii próby | brak; brak też limitu minut CI |
+| H2 — strona z repozytorium, repozytorium prywatne | usługa stron przy repozytorium | nic | prawdopodobnie płatny plan konta |
+| H3 — usługa zewnętrzna | osobne konto u dostawcy hostingu stron | dodatkowa zależność i tajny klucz w CI | zwykle darmowy przydział |
+| H4 — bez adresu | paczka do pobrania | sprawdzenie na telefonie w praktyce | brak |
 
-Dlaczego W1: celem próby jest sprawdzenie procesu, a W1 zachowuje to, co proces ma pokazać — dwa systemy z jednego kodu, łańcuch commit → artefakt → rekord wydania i decyzję operatora opartą na dowodzie — bez konta Apple. Jeśli przydział minut macOS okaże się za mały, operator wybiera: upublicznienie repozytorium (W1p), dopłatę za minuty albo W2 — przez ponowne otwarcie planu.
+Dlaczego H1: najmniej zależności i żadnych kluczy do obcej usługi; kod próbnej aplikacji nie zawiera niczego poufnego. Jeśli operator nie chce publicznego repozytorium, wybiera H2 albo H3.
 
-Skutek dla procesu: w bramce 4 „ręczne przejście głównych ścieżek” oznacza w W1 obejrzenie nagrań z CI; wymaga to doprecyzowania jednego warunku w modelu stanu harnessu. Operator ogląda przebieg zapisany przez agentów, dlatego listę głównych ścieżek zatwierdza sam (rozdz. 4).
+## 11. Etap 2: powrót do Kotlina
 
-## 10. Co operator rozstrzyga podpisem w bramce 1
+Etap 2 zaczyna się po wydaniu REL-0.2 albo po przejściu kampanii scenariuszy 1–3, zależnie od tego, co nastąpi pierwsze. W etapie 2 kampania 1 jest powtarzana na Kotlin Multiplatform dla iOS i Androida tym samym harnessem, na podstawie osobnego planu. Do tego czasu ryzyka mobilne (budowanie dla iOS i minuty macOS, dowody z symulatora, podpis pakietu Androida, narzędzia pokrycia i mutacji dla Kotlina) pozostają niesprawdzone.
 
-1. Treść planu: cel, funkcje, wydania, kryteria, progi, listę „nie robimy”, budżet.
-2. Wariant formy dostarczenia (rozdz. 9).
-3. Zgodę na złożenie wniosku o zmianę warunku bramki 4 w modelu stanu harnessu; sama zmiana zapada osobno.
+## 12. Co operator rozstrzyga podpisem w bramce 1
+
+1. Treść planu: cel, platformy, funkcje, wydania, kryteria, progi, listę „nie robimy”, budżet.
+2. Wariant formy dostarczenia (rozdz. 10).
+3. Warunek przejścia do etapu 2 (rozdz. 11).
 4. Zasadę, że zamiana identyfikatorów po decyzji o ich schemacie jest zmianą mechaniczną z tabelą odwzorowania i nie wymaga ponownego podpisu.
-
