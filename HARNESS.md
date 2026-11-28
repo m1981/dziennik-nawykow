@@ -57,7 +57,7 @@ Zapis przeglądu zawiera tabelę `| Plik | SHA-256 | Wynik |`, w której wynik k
 1. Autor pisze wymagania i listę ścieżek na gałęzi roboczej.
 2. `python3 harness/stan.py --zglos ZAK-nn` wypisuje skróty zgłaszanej treści.
 3. Weryfikator dostaje zlecenie z `harness/zlecenia/` i te skróty; pisze zapis przeglądu.
-4. Poprawki z gotowym brzmieniem autor wprowadza słowo w słowo. Potem jest jedna wąska runda sprawdzenia: tylko różnica i zgodność z brzmieniem z przeglądu. Uwagi z tej rundy, które nie blokują, trafiają do kolejki, nie do treści.
+4. Poprawki z gotowym brzmieniem autor wprowadza słowo w słowo. Potem jest jedna wąska runda sprawdzenia: tylko różnica i zgodność z brzmieniem z przeglądu. Uwagi z tej rundy, które nie blokują, trafiają do kolejki, nie do treści. Uwaga, której niepoprawienie uniemożliwia wykonanie kroku ścieżki albo przejście bramki opisanych w planie lub w modelu stanu, ma klasę „blokuje”, nawet jeśli nie przeszkadza w bieżącym zatwierdzeniu; recenzent wskazuje w uwadze ten krok.
 5. Operator zatwierdza zestaw w bramce 2; powstaje rekord i gałąź trafia do `main`.
 
 ## Czego szkielet v0 jeszcze nie pilnuje
@@ -67,6 +67,6 @@ Te braki są znane i zapisane jako obserwacje procesu; do ich usunięcia reguły
 - **Podpis operatora** to jego słowa przytoczone w rekordzie bramki, nie podpisany tag na chronionej gałęzi (założenie Z4 modelu).
 - **Tożsamości.** Autor, weryfikator i mechanizm zapisują pod jedną tożsamością; z historii nie widać, kto napisał zapis przeglądu (Z1, Z3, Z7).
 - **Pliki mechanizmu nie są chronione** przed zmianą przez autora (Z1).
-- **Weryfikatora uruchamia autor** na stałe polecenie operatora, nie CI (Z3).
+- **Weryfikatora uruchamia sesja nadrzędna (oficer)** na stałe polecenie operatora, nie CI (Z3).
 - **Anulowanie wymagania** nie jest obsłużone.
 - Mechanizm zna tylko plan i wymagania; architektura, projekt, testy, problemy i wydania dojdą z kolejnymi krokami.
