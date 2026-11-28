@@ -4,10 +4,15 @@
 Użycie:
   python3 harness/stan.py            tabela stanów; kod wyjścia 1, gdy kontrola mechaniczna nie przechodzi
   python3 harness/stan.py --zglos ZAK-01   tabela skrótów do zlecenia weryfikacji wymagań funkcji
+  python3 harness/stan.py --slad ZAK-01    ślad w przód: wymagania funkcji i to, co na nie wskazuje
+  python3 harness/stan.py --skad ZAK-01/GS-02   ślad wstecz: od obiektu do celu
+  python3 harness/stan.py --wplyw REQ-003  wszystko, co wskazuje ten obiekt bezpośrednio albo pośrednio
   python3 harness/stan.py --katalog DIR    praca na innym katalogu (testy reguł)
 
 Nikt nie wpisuje stanu ręcznie. Stan wynika z treści pliku (skrót SHA-256 całego pliku), z zapisów
 przeglądów i z rekordów bramek. Zmiana treści po przeglądzie albo po podpisie cofa stan sama.
+Ślad: wskazanie jest zapisane raz, w obiekcie podrzędnym (funkcja → cel w planie, wymaganie → funkcja,
+główna ścieżka → wymagania). Kierunek w przód, wstecz i wpływ zmiany wylicza ten plik; nikt ich nie zapisuje.
 Zakres v0: PLAN i REQ. Czego v0 nie sprawdza: podpisanego tagu (Z4), tożsamości zapisującego (Z1, Z3),
 anulowania wymagań. Te braki są opisane w HARNESS.md.
 """
@@ -139,6 +144,86 @@ def stan(katalog):
     return obiekty, bledy, funkcje
 
 
+def slad(katalog, obiekty):
+    """Wskazania zapisane w plikach: lista (obiekt podrzędny, źródło), opisy węzłów i błędy wskazań."""
+    p = lambda *x: os.path.join(katalog, *x)
+    wezly, wsk, bledy = {}, [], []
+    stany = {i: (st, sk) for i, f2, sk, st, uw in obiekty}
+    if os.path.exists(p("plan", "PLAN.md")):
+        t = tekst(p("plan", "PLAN.md"))
+        for m in re.finditer(r"^\|\s*(CEL-\d+)\s*\|", t, flags=re.M):
+            wezly[m.group(1)] = "cel"
+        for m in re.finditer(r"^\|\s*(ZAK-\w+)\s*\|\s*(\w+)\s*\|[^|]*\|\s*([^|]*?)\s*\|\s*$", t, flags=re.M):
+            wezly[m.group(1)] = m.group(2)
+            if m.group(2) == "funkcja":
+                cele = re.findall(r"CEL-\d+", m.group(3))
+                if len(cele) != 1:
+                    bledy.append(f"{m.group(1)}: funkcja wskazuje {len(cele)} celów, ma wskazywać dokładnie jeden (N21)")
+                wsk += [(m.group(1), c) for c in cele]
+    for i, f2, sk, st, uw in obiekty:
+        if i.startswith("REQ-"):
+            wezly[i] = f"wymaganie, {st}, {sk[:8]}"
+            wsk.append((i, f2))
+    kat_wym = p("wymagania")
+    for fn in sorted(os.listdir(kat_wym)) if os.path.isdir(kat_wym) else []:
+        sc = os.path.join(kat_wym, fn, "SCIEZKI.md")
+        if not os.path.exists(sc):
+            continue
+        st = stany.get(f"ścieżki {fn}", ("", ""))[0]
+        for m in re.finditer(r"^\|\s*(GS-\d+)\s*\|.*\|\s*([^|]*?)\s*\|\s*$", tekst(sc), flags=re.M):
+            gs = f"{fn}/{m.group(1)}"  # identyfikator ścieżki jest jednoznaczny w funkcji
+            if gs in wezly:
+                bledy.append(f"{gs}: identyfikator ścieżki występuje dwa razy")
+            wezly[gs] = f"główna ścieżka, {st}"
+            wsk += [(gs, r) for r in re.findall(r"REQ-\d{3}", m.group(2))]
+            if not re.findall(r"REQ-\d{3}", m.group(2)):
+                bledy.append(f"{gs}: ścieżka nie wskazuje żadnego wymagania (sierota)")
+    for a, b in wsk:
+        if b not in wezly:
+            bledy.append(f"{a}: wskazuje {b}, którego nie ma (wskazanie donikąd)")
+    return wezly, wsk, bledy
+
+
+def w_gore(i, wsk, poziom=0, widziane=None):
+    """Łańcuch od obiektu do celu: lista (poziom, identyfikator)."""
+    widziane = widziane if widziane is not None else set()
+    out = [(poziom, i)]
+    for a, b in wsk:
+        if a == i and (a, b) not in widziane:
+            widziane.add((a, b))
+            out += w_gore(b, wsk, poziom + 1, widziane)
+    return out
+
+
+def w_dol(i, wsk):
+    """Wszystko, co wskazuje obiekt bezpośrednio albo pośrednio, w kolejności odkrycia."""
+    out, kolejka = [], [i]
+    while kolejka:
+        x = kolejka.pop(0)
+        for a, b in wsk:
+            if b == x and a not in out:
+                out.append(a)
+                kolejka.append(a)
+    return out
+
+
+def pisz_slad(fn, obiekty, wezly, wsk):
+    cele = [b for a, b in wsk if a == fn]
+    plan = [o for o in obiekty if o[0] == "PLAN"]
+    print(f"Ślad funkcji {fn} (w przód). Wyliczony z plików; nikt go nie zapisuje.\n")
+    print(f"Cel: {', '.join(cele) or 'brak'} ← funkcja {fn}" + (f" (plan {plan[0][3]}, {plan[0][2][:8]})" if plan else ""))
+    print("\n| Wymaganie | Skrót | Stan | Główne ścieżki | Architektura | Projekt | Przypadki testowe | Commity | Wynik |\n|---|---|---|---|---|---|---|---|---|")
+    req = [o for o in obiekty if o[1] == fn and o[0].startswith("REQ-")]
+    poza = []
+    for i, f2, sk, st, uw in req:
+        gs = sorted(a.split("/")[1] for a, b in wsk if b == i and "/GS-" in a)
+        if not gs:
+            poza.append(i)
+        print(f"| {i} | {sk[:8]} | {st} | {', '.join(gs) or 'poza ścieżkami'} | — | — | — | — | — |")
+    print("\n„—” — mechanizm v0 nie czyta jeszcze tego typu obiektu.")
+    print(f"\nPoza głównymi ścieżkami (widoczne, nie jest błędem): {', '.join(poza) or 'brak'}.")
+
+
 def postep(obiekty, funkcje):
     """Postęp funkcji (N20), wersja v0: ile wymagań funkcji jest w baseline. Stany dalsze dojdą z kodem."""
     out = []
@@ -154,7 +239,27 @@ def main():
     a = sys.argv[1:]
     katalog = a[a.index("--katalog") + 1] if "--katalog" in a else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     obiekty, bledy, funkcje = stan(katalog)
-    if "--zglos" in a:
+    wezly, wsk, bledy_sladu = slad(katalog, obiekty)
+    bledy += bledy_sladu
+    opis = lambda i: f"{i} ({wezly.get(i, 'nie ma takiego obiektu')})"
+    if "--slad" in a:
+        pisz_slad(a[a.index("--slad") + 1], obiekty, wezly, wsk)
+    elif "--skad" in a:
+        i = a[a.index("--skad") + 1]
+        if i not in wezly:
+            bledy.append(f"--skad: nie ma obiektu {i}")
+        print(f"Ślad wstecz od {i}: każda linia wskazuje linię wciętą pod nią.\n")
+        for poziom, x in w_gore(i, wsk):
+            print("  " * poziom + ("→ " if poziom else "") + opis(x))
+    elif "--wplyw" in a:
+        i = a[a.index("--wplyw") + 1]
+        if i not in wezly:
+            bledy.append(f"--wplyw: nie ma obiektu {i}")
+        lista = w_dol(i, wsk)
+        print(f"Wpływ zmiany {opis(i)}. Obiekty, które wskazują go bezpośrednio albo pośrednio: {len(lista)}.\n")
+        for x in lista:
+            print(f"- {opis(x)}")
+    elif "--zglos" in a:
         fn = a[a.index("--zglos") + 1]
         print(f"Zgłoszenie do weryfikacji: wymagania funkcji {fn}\n\n| Plik | SHA-256 |\n|---|---|")
         for i, f2, sk, st, uw in obiekty:

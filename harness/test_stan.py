@@ -11,7 +11,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import stan as S  # noqa: E402
 
-PLAN = "# Plan\n\n| ID | Typ | Funkcja | Cel |\n|---|---|---|---|\n| ZAK-01 | funkcja | Lista | CEL-01 |\n| ZAK-N1 | narzędzia | Szkielet | — |\n"
+PLAN = "# Plan\n\n| ID | Cel | Miara |\n|---|---|---|\n| CEL-01 | Hipoteza | Miara |\n\n| ID | Typ | Funkcja | Cel |\n|---|---|---|---|\n| ZAK-01 | funkcja | Lista | CEL-01 |\n| ZAK-N1 | narzędzia | Szkielet | — |\n"
 REQ = "# {id} — Tytuł\n\n- Funkcja: ZAK-01\n\n## Treść\n\n{tresc}\n\n## Warunek sprawdzenia\n\nWidać wynik na ekranie.\n"
 
 
@@ -47,6 +47,13 @@ class Repo:
     def stan(self):
         ob, bledy, _ = S.stan(self.d)
         return {o[0]: o[3] for o in ob}, bledy
+
+    def tabela_sciezek(self, wiersze):
+        self.pisz("wymagania/ZAK-01/SCIEZKI.md", "| ID | Ścieżka | Kroki | Wymagania |\n|---|---|---|---|\n" + "".join(f"| {g} | n | k | {w} |\n" for g, w in wiersze))
+
+    def slad(self):
+        ob, _, _ = S.stan(self.d)
+        return S.slad(self.d, ob)
 
 
 R1, R2, SC = "wymagania/ZAK-01/REQ-001.md", "wymagania/ZAK-01/REQ-002.md", "wymagania/ZAK-01/SCIEZKI.md"
@@ -119,6 +126,44 @@ class Reguly(unittest.TestCase):
     def test_brak_listy_sciezek(self):
         r = Repo(); r.req("REQ-001")
         self.assertTrue(any("SCIEZKI.md" in b for b in r.stan()[1]))
+
+
+class Slad(unittest.TestCase):
+    """Ślad dwukierunkowy: wskazanie zapisane raz, oba kierunki wyliczone z tych samych wskazań."""
+
+    def repo(self):
+        r = Repo(); r.req("REQ-001"); r.req("REQ-002", "Drugie."); r.req("REQ-003", "Trzecie.")
+        r.tabela_sciezek([("GS-01", "REQ-001"), ("GS-02", "REQ-001, REQ-002")])
+        return r
+
+    def test_oba_kierunki_z_tych_samych_wskazan(self):
+        wezly, wsk, bl = self.repo().slad()
+        self.assertEqual(bl, [])
+        for a, b in wsk:  # każde wskazanie widać od dołu i od góry
+            self.assertIn(b, [x for _, x in S.w_gore(a, wsk)])
+            self.assertIn(a, S.w_dol(b, wsk))
+        self.assertEqual([x for _, x in S.w_gore("ZAK-01/GS-01", wsk)], ["ZAK-01/GS-01", "REQ-001", "ZAK-01", "CEL-01"])
+        self.assertEqual(sorted(S.w_dol("REQ-001", wsk)), ["ZAK-01/GS-01", "ZAK-01/GS-02"])
+        self.assertEqual(sorted(S.w_dol("CEL-01", wsk)), ["REQ-001", "REQ-002", "REQ-003", "ZAK-01", "ZAK-01/GS-01", "ZAK-01/GS-02"])
+
+    def test_wymaganie_poza_sciezkami_to_dziura_nie_blad(self):
+        wezly, wsk, bl = self.repo().slad()
+        self.assertEqual((S.w_dol("REQ-003", wsk), bl), ([], []))
+
+    def test_wskazanie_donikad(self):
+        r = self.repo(); r.tabela_sciezek([("GS-01", "REQ-001, REQ-777")])
+        self.assertTrue(any("REQ-777" in b and "donikąd" in b for b in r.slad()[2]))
+
+    def test_sciezka_bez_wymagania(self):
+        r = self.repo(); r.tabela_sciezek([("GS-01", "—")])
+        self.assertTrue(any("sierota" in b for b in r.slad()[2]))
+
+    def test_funkcja_bez_celu_albo_z_nieistniejacym(self):
+        r = self.repo()
+        r.pisz("plan/PLAN.md", PLAN.replace("| Lista | CEL-01 |", "| Lista | — |"))
+        self.assertTrue(any("N21" in b for b in r.slad()[2]))
+        r.pisz("plan/PLAN.md", PLAN.replace("| Lista | CEL-01 |", "| Lista | CEL-09 |"))
+        self.assertTrue(any("CEL-09" in b and "donikąd" in b for b in r.slad()[2]))
 
 
 if __name__ == "__main__":
