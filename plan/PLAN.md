@@ -27,7 +27,7 @@ Ocena tej miary (bramka 6) jest w modelu odroczona; miara jest tu po to, żeby f
 
 Silniki w CI przybliżają przeglądarki na telefonach, ale nimi nie są; dlatego bramka 4 obejmuje sprawdzenie na prawdziwym telefonie operatora.
 
-Telefon operatora: *(wpisuje operator przed podpisem: iPhone albo Android, wersja systemu)*. Druga platforma jest sprawdzana tylko w CI. Rekord wydania oznacza ją jako „niesprawdzoną na prawdziwym urządzeniu”, chyba że uczestnik próby z takim telefonem przejdzie główne ścieżki i przypadki ZAK-04 i poda wynik. Wspierane wersje systemów to wersje na telefonach uczestników próby, zapisane w raporcie.
+Telefon operatora (iPhone albo Android, wersja systemu): operator podaje go przy podpisie w bramce 1, a zapis trafia do rekordu bramki, nie do treści planu. Druga platforma jest sprawdzana tylko w CI. Rekord wydania oznacza ją jako „niesprawdzoną na prawdziwym urządzeniu”, chyba że uczestnik próby z takim telefonem przejdzie główne ścieżki i przypadki ZAK-04 i poda wynik. Wspierane wersje systemów to wersje na telefonach uczestników próby, zapisane w raporcie.
 
 ## 3. Funkcje
 
@@ -145,3 +145,5 @@ Z etapu 1 nie przenoszą się: wskaźniki budżetu (inny czas budowania, płatne
 2. Wariant formy dostarczenia (rozdz. 10).
 3. Warunek przejścia do etapu 2 (rozdz. 11).
 4. Zasadę, że zamiana identyfikatorów po decyzji o ich schemacie jest zmianą mechaniczną z tabelą odwzorowania i nie wymaga ponownego podpisu.
+
+Przy podpisie operator podaje też wybrany wariant (punkt 2) oraz typ i wersję systemu własnego telefonu (rozdz. 2). Oba zapisy trafiają do rekordu bramki 1.
