@@ -1,0 +1,15 @@
+name: kontrole
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  mechanizm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testy reguł mechanizmu
+        run: python3 -W error -m unittest harness/test_stan.py
+      - name: Stany i kontrole mechaniczne
+        run: python3 harness/stan.py
