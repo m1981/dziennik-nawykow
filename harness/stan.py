@@ -24,6 +24,11 @@ def skrot(sciezka):
         return hashlib.sha256(f.read()).hexdigest()
 
 
+def skrot_zestawu(wiersze):
+    """Jeden skrót dla całego zestawu: operator podaje go w bramce zamiast listy skrótów."""
+    return hashlib.sha256(("\n".join(sorted(wiersze)) + "\n").encode("utf-8")).hexdigest()
+
+
 def tekst(sciezka):
     with open(sciezka, encoding="utf-8") as f:
         return f.read()
@@ -156,6 +161,8 @@ def main():
             if f2 == fn:
                 plik = f"wymagania/{fn}/SCIEZKI.md" if i.startswith("ścieżki") else f"wymagania/{fn}/{i}.md"
                 print(f"| `{plik}` | `{sk}` |")
+        wiersze = sorted(f"{'wymagania/' + fn + '/SCIEZKI.md' if i.startswith('ścieżki') else 'wymagania/' + fn + '/' + i + '.md'} {sk}" for i, f2, sk, st, uw in obiekty if f2 == fn)
+        print(f"\nSkrót zestawu (SHA-256 posortowanych wierszy „ścieżka skrót”): `{skrot_zestawu(wiersze)}`")
         sp = [o for o in obiekty if o[0] == "PLAN"]
         if sp:
             print(f"\nPlan (obiekt powiązany): `{sp[0][2]}`, stan: {sp[0][3]}")
