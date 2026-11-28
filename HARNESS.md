@@ -57,7 +57,7 @@ Zapis przeglądu zawiera tabelę `| Plik | SHA-256 | Wynik |`, w której wynik k
 1. Autor pisze wymagania i listę ścieżek na gałęzi roboczej.
 2. `python3 harness/stan.py --zglos ZAK-nn` wypisuje skróty zgłaszanej treści.
 3. Weryfikator dostaje zlecenie z `harness/zlecenia/` i te skróty; pisze zapis przeglądu.
-4. Uwagi blokujące autor poprawia i zgłasza ponownie. Uwagi nieblokujące trafiają do kolejki, nie do treści.
+4. Poprawki z gotowym brzmieniem autor wprowadza słowo w słowo. Potem jest jedna wąska runda sprawdzenia: tylko różnica i zgodność z brzmieniem z przeglądu. Uwagi z tej rundy, które nie blokują, trafiają do kolejki, nie do treści.
 5. Operator zatwierdza zestaw w bramce 2; powstaje rekord i gałąź trafia do `main`.
 
 ## Czego szkielet v0 jeszcze nie pilnuje
