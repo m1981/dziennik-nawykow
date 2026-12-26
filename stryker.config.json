@@ -1,0 +1,10 @@
+{
+  "testRunner": "tap",
+  "plugins": ["@stryker-mutator/tap-runner"],
+  "tap": { "testFiles": ["testy/logika/*.test.mjs"], "nodeArgs": ["--test-reporter=tap"] },
+  "mutate": ["strona/js/{lista,dane,wersja,przebieg}.js"],
+  "coverageAnalysis": "off",
+  "reporters": ["clear-text"],
+  "thresholds": { "high": 90, "low": 75, "break": 60 },
+  "tempDirName": "node_modules/.stryker-tmp"
+}

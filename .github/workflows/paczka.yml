@@ -2,7 +2,7 @@ name: paczka
 # Każda zmiana: złożenie paczki i testy na obu platformach. Publikacja pod adresem podglądu tylko na polecenie.
 on:
   push:
-    paths: ['strona/**', 'narzedzia/**', 'testy/**', 'package*.json', 'playwright.config.js', '.github/workflows/paczka.yml']
+    paths: ['strona/**', 'narzedzia/**', 'testy/**', 'package*.json', '*.config.js*', '.github/workflows/paczka.yml']
   workflow_dispatch:
     inputs:
       co:
@@ -24,6 +24,8 @@ jobs:
           node-version: 22.24.0
       - run: npm ci
       - run: npm run test:narzedzia
+      - run: npm run test:logika
+      - run: npm run test:mutacje
       - run: npm run paczka
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:strona

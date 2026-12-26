@@ -5,9 +5,15 @@
   "description": "Tylko narzędzia: aplikacja w katalogu strona/ nie ma zależności.",
   "scripts": {
     "paczka": "node narzedzia/paczka.mjs",
+    "test:logika": "node --test --experimental-test-coverage --test-coverage-include=strona/js/lista.js --test-coverage-include=strona/js/dane.js --test-coverage-include=strona/js/wersja.js --test-coverage-include=strona/js/przebieg.js --test-coverage-lines=90 testy/logika/*.test.mjs",
+    "test:mutacje": "stryker run",
     "test:narzedzia": "node --test testy/narzedzia/*.test.mjs",
     "test:strona": "playwright test testy/strona",
     "test:silniki": "playwright test testy/silniki"
   },
-  "devDependencies": { "@playwright/test": "1.66.1" }
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/tap-runner": "10.2.0"
+  }
 }
