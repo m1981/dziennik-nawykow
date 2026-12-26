@@ -1,0 +1,71 @@
+name: paczka
+# Każda zmiana: złożenie paczki i testy na obu platformach. Publikacja pod adresem podglądu tylko na polecenie.
+on:
+  push:
+    paths: ['strona/**', 'narzedzia/**', 'testy/**', 'package*.json', 'playwright.config.js', '.github/workflows/paczka.yml']
+  workflow_dispatch:
+    inputs:
+      co:
+        description: 'Gałąź albo commit, który ma się pojawić pod adresem podglądu'
+        required: true
+        default: main
+permissions:
+  contents: read
+jobs:
+  zloz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.co || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.24.0
+      - run: npm ci
+      - run: npm run test:narzedzia
+      - run: npm run paczka
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:strona
+      - name: Strona do publikacji
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Publikacja podmienia całą stronę. Po pierwszym wydaniu ten krok musi dołożyć katalog app/ z wydania.
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq length)" = 0 || { echo 'Jest już wydanie: publikacja skasowałaby katalog app/.'; exit 1; }
+          mkdir _site && cp -r paczka _site/podglad
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+  podglad:
+    if: github.event_name == 'workflow_dispatch'
+    needs: zloz
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publikacja.outputs.page_url }}podglad/
+    concurrency: podglad
+    steps:
+      - id: publikacja
+        uses: actions/deploy-pages@v5
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.co }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.24.0
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          path: opublikowane
+      - name: Pod adresem jest dokładnie ta paczka, która przeszła testy
+        env:
+          ADRES: ${{ steps.publikacja.outputs.page_url }}podglad/
+        run: |
+          tar -xf opublikowane/artifact.tar -C opublikowane
+          node narzedzia/sprawdz-adres.mjs "$ADRES" opublikowane/podglad
