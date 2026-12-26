@@ -25,8 +25,14 @@ const otworz = async (kontekst, k = 'app') => { const p = await kontekst.newPage
 t('P-1 moduły bez kroku budowania, przy zakazie obcych źródeł', async ({ context }) => {
   const p = await otworz(context);
   await expect.poll(() => p.evaluate('window.gotowe')).toBe(1);
-  const obce = await p.evaluate(async () => { try { await fetch('http://127.0.0.1:9/'); return 'przeszło'; } catch { return 'zablokowane'; } });
-  expect(obce).toBe('zablokowane');
+  // Obcy adres naprawdę odpowiada: ta sama prośba ze strony bez zakazu przechodzi.
+  const obcy = await serwer({ '/x': ['text/plain', 'x'] }, () => ({ 'Access-Control-Allow-Origin': '*' }));
+  const adres = `${new URL(obcy.adres).origin}/x`;
+  const pytaj = async (a) => { try { return await (await fetch(a)).text(); } catch { return 'zablokowane'; } };
+  const bezZakazu = await context.newPage();
+  await bezZakazu.goto(`${s.adres}/`);
+  expect([await bezZakazu.evaluate(pytaj, adres), await p.evaluate(pytaj, adres)]).toEqual(['x', 'zablokowane']);
+  await obcy.stop();
 });
 
 t('P-2 i P-3 podgląd widzi dane wydania, a nazwa z katalogu je rozdziela', async ({ context }) => {
@@ -71,8 +77,8 @@ t('P-5 limit 40: znak ponad limit nie wchodzi na końcu ani w środku', async ({
   await expect(pole).toHaveValue('b'.repeat(40));
   await pole.fill('');
   await p.evaluate(() => { document.querySelector('#pole').focus(); for (let i = 0; i < 45; i++) document.execCommand('insertText', false, '💧'); });
-  t.info().annotations.push({ type: 'ikony', description: `weszło ${await p.evaluate(() => [...document.querySelector('#pole').value].length)}` });
-  console.log(`   [${t.info().project.name}] ikon 💧 w polu z limitem 40: ${await p.evaluate(() => [...document.querySelector('#pole').value].length)}`);
+  // Ikona zajmuje dwa miejsca, tak samo w obu silnikach.
+  expect(await p.evaluate(() => [...document.querySelector('#pole').value].length)).toBe(20);
 });
 
 t('P-6 dwa zapisy litery „Ć” są równe po sprowadzeniu do jednego', async ({ context }) => {
@@ -92,12 +98,12 @@ t('P-7 dwie karty: świeży odczyt widzi zmianę z drugiej karty i jej nie gubi'
   expect(await b.evaluate("localStorage.getItem('k')")).toBe('["A","B","C"]');
 });
 
-t('P-10 wiadomość o zmianie w innej karcie (tylko pomiar, projekt na niej nie polega)', async ({ context }) => {
+t('P-10 wiadomość o zmianie w innej karcie (WebKit jej nie przekazuje, projekt na niej nie polega)', async ({ context }) => {
   const [a, b] = [await otworz(context), await otworz(context)];
   await b.evaluate("window.wiesci = []; addEventListener('storage', (e) => wiesci.push(e.key))");
   await a.evaluate("localStorage.setItem('k', '1')");
   await b.waitForTimeout(1500);
-  console.log(`   [${t.info().project.name}] druga karta dostała: ${JSON.stringify(await b.evaluate('wiesci'))}`);
+  expect(await b.evaluate('wiesci')).toEqual(t.info().project.name === 'PLT-A' ? ['k'] : []);
 });
 
 t('P-8 test umie podstawić nieudany zapis, odczyt, odmowę i brak prośby', async ({ browser }) => {
@@ -156,7 +162,10 @@ t('P-14 nowa wersja przy ważnej pamięci podręcznej: puste okno zawsze widzi c
   const nowe = await (await browser.newContext()).newPage();
   await nowe.goto(`${z.adres}/podglad/`);
   const puste = await stan(nowe);
-  console.log(`   [${t.info().project.name}] ponowne otwarcie ${JSON.stringify(ponownie)}, odświeżenie ${JSON.stringify(odswiezona)}, nowe okno ${JSON.stringify(puste)}`);
+  // Powód samoodświeżania: stary kod zostaje, a w WebKit stoi przy nim już nowy napis.
+  const napis = t.info().project.name === 'PLT-A' ? 1 : 2;
+  expect(ponownie).toEqual({ html: 1, kod: 1, napis });
+  expect(odswiezona).toEqual({ html: 2, kod: 1, napis });
   expect(puste).toEqual({ html: 2, kod: 2, napis: 2 });
   await z.stop();
 });
