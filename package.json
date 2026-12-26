@@ -3,6 +3,11 @@
   "private": true,
   "type": "module",
   "description": "Tylko narzędzia: aplikacja w katalogu strona/ nie ma zależności.",
-  "scripts": { "test:silniki": "playwright test testy/silniki" },
+  "scripts": {
+    "paczka": "node narzedzia/paczka.mjs",
+    "test:narzedzia": "node --test testy/narzedzia/*.test.mjs",
+    "test:strona": "playwright test testy/strona",
+    "test:silniki": "playwright test testy/silniki"
+  },
   "devDependencies": { "@playwright/test": "1.66.1" }
 }
