@@ -171,19 +171,22 @@ t('P-14 nowa wersja przy ważnej pamięci podręcznej: puste okno zawsze widzi c
   await z.stop();
 });
 
-// Szkic reguły 8 z ARCH-001: osobny plik bez importów. Porównuje skróty plików z pamięci podręcznej z plikiem wersji;
-// gdy są inne, pobiera pliki od nowa, sprawdza je i odświeża stronę najwyżej raz na paczkę.
+// Szkic reguły 8 z ARCH-001: osobny plik bez importów. Pamięta paczkę, którą sam pobrał i sprawdził. Gdy plik wersji podaje inną
+// (albo pamięci nie ma), pobiera wszystko od nowa, porównuje skróty i odświeża stronę. Nie wystarczy zajrzeć do pamięci podręcznej
+// (`force-cache`): WebKit pyta wtedy serwer, więc wynik nie mówi, z których plików działa strona (pomiar w CI, przebieg 52016445827).
 const ODSWIEZ = `
   const skrot = async (o) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await o.arrayBuffer()))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const zgodne = async (pliki, cache) => (await Promise.all(Object.entries(pliki).map(async ([p, s]) => { const o = await fetch(p, { cache }); return o.status === 200 && await skrot(o) === s; }))).every(Boolean);
+  const pobrane = async (pliki) => (await Promise.all(Object.entries(pliki).map(async ([p, s]) => { const o = await fetch(p, { cache: 'reload' }); return o.status === 200 && await skrot(o) === s; }))).every(Boolean);
+  const pisze = () => [...document.querySelectorAll('input')].some((x) => x.value || x === document.activeElement);
+  const probuj = (f) => { try { return f() ?? null; } catch { return null; } };
   window.wersjaStrony = (async () => {
     const w = await (await fetch('wersja.json', { cache: 'no-store' })).json();
-    if (await zgodne(w.pliki, 'force-cache')) return { w, zgodna: true };
-    if (sessionStorage.getItem('odswiezono') !== w.paczka && await zgodne(w.pliki, 'reload')) {
-      while ([...document.querySelectorAll('input')].some((x) => x.value || x === document.activeElement)) await new Promise((k) => setTimeout(k, 100));
-      sessionStorage.setItem('odswiezono', w.paczka);
-      location.reload();
-    }
+    const dopiero = probuj(() => sessionStorage.getItem('odswiezono'));
+    probuj(() => sessionStorage.removeItem('odswiezono'));
+    if (probuj(() => localStorage.getItem('paczka')) === w.paczka) return { w, zgodna: true };
+    if (dopiero || !(await pobrane(w.pliki))) return { w, zgodna: false };
+    while (pisze()) await new Promise((k) => setTimeout(k, 100));
+    if (probuj(() => { sessionStorage.setItem('odswiezono', 'tak'); localStorage.setItem('paczka', w.paczka); return true; })) location.reload();
     return { w, zgodna: false };
   })();`;
 const sha = (x) => createHash('sha256').update(x).digest('hex');
@@ -206,20 +209,26 @@ const adresZWersjami = (podaj) => serwer(new Proxy({}, { get: (_, sciezka) => {
 const stanStrony = (p) => p.evaluate(() => ({ html: +document.documentElement.dataset.html, start: window.start, kod: window.kod, napis: window.napis ?? null })).catch(() => 'odświeżanie');
 const calosc = (n) => ({ html: n, start: n, kod: n, napis: `p${n}` });
 
+/** Liczy wczytania strony i otwiera ją od nowa, jak użytkownik wracający do adresu. */
+const okno = async (browser, z, skrypt) => {
+  const p = await (await browser.newContext()).newPage();
+  if (skrypt) await p.addInitScript(skrypt);
+  const o = { p, ile: 0, otworz: async () => { await p.goto('about:blank'); o.ile = 0; await p.goto(`${z.adres}/podglad/`); } };
+  p.on('load', () => { if (p.url() !== 'about:blank') o.ile += 1; });
+  return o;
+};
+
 t('P-15 po publikacji strona sama pobiera swoje pliki od nowa: napis zgadza się z kodem', async ({ browser }) => {
   let n = 1;
   const z = await adresZWersjami(() => n);
-  const p = await (await browser.newContext()).newPage();
-  let wczytania = 0;
-  p.on('load', () => { if (p.url() !== 'about:blank') wczytania += 1; });
+  const o = await okno(browser, z);
   for (n of [1, 2, 3]) {
-    await p.goto('about:blank');
-    wczytania = 0;
-    await p.goto(`${z.adres}/podglad/`);
-    await expect.poll(() => stanStrony(p)).toEqual(calosc(n));
-    await p.waitForTimeout(300);
-    // Pierwsze otwarcie nie potrzebuje odświeżenia, po publikacji jest dokładnie jedno.
-    expect(wczytania).toBe(n === 1 ? 1 : 2);
+    for (const wczytan of [2, 1]) { // pierwsze otwarcie paczki odświeża raz, następne wcale
+      await o.otworz();
+      await expect.poll(() => stanStrony(o.p)).toEqual(calosc(n));
+      await o.p.waitForTimeout(300);
+      expect(o.ile).toBe(wczytan);
+    }
   }
   await z.stop();
 });
@@ -227,56 +236,67 @@ t('P-15 po publikacji strona sama pobiera swoje pliki od nowa: napis zgadza się
 t('P-16 mieszanka plików z dwóch wersji naprawia się sama', async ({ browser }) => {
   let podaj = (plik) => (plik === 'lista.js' ? 1 : 2);
   const z = await adresZWersjami((plik) => podaj(plik));
-  const p = await (await browser.newContext()).newPage();
-  await p.goto(`${z.adres}/podglad/`);
-  await p.waitForTimeout(500);
-  expect(await stanStrony(p)).toEqual({ html: 2, start: undefined, kod: undefined, napis: null });
+  const o = await okno(browser, z);
+  await o.otworz();
+  await o.p.waitForTimeout(700);
+  expect([await stanStrony(o.p), o.ile]).toEqual([{ html: 2, start: undefined, kod: undefined, napis: null }, 1]);
   podaj = () => 2;
-  await p.goto('about:blank'); await p.goto(`${z.adres}/podglad/`);
-  await expect.poll(() => stanStrony(p)).toEqual(calosc(2));
+  await o.otworz();
+  await expect.poll(() => stanStrony(o.p)).toEqual(calosc(2));
   await z.stop();
 });
 
 t('P-17 gdy adres oddaje jeszcze stary plik, nie ma napisu ani odświeżania w kółko', async ({ browser }) => {
   let podaj = () => 1;
   const z = await adresZWersjami((plik) => podaj(plik));
-  const p = await (await browser.newContext()).newPage();
-  await p.goto(`${z.adres}/podglad/`);
-  await expect.poll(() => stanStrony(p)).toEqual(calosc(1));
-  let wczytania = 0;
-  p.on('load', () => { if (p.url() !== 'about:blank') wczytania += 1; });
+  const o = await okno(browser, z);
+  await o.otworz();
+  await expect.poll(() => stanStrony(o.p)).toEqual(calosc(1));
   podaj = (plik) => (plik === 'wersja.json' ? 2 : 1);
-  await p.goto('about:blank'); await p.goto(`${z.adres}/podglad/`);
-  await p.waitForTimeout(1000);
-  expect([await stanStrony(p), wczytania]).toEqual([{ ...calosc(1), napis: null }, 1]);
+  await o.otworz();
+  await o.p.waitForTimeout(1000);
+  expect([await stanStrony(o.p), o.ile]).toEqual([{ ...calosc(1), napis: null }, 1]);
   podaj = () => 2;
-  await p.goto('about:blank'); await p.goto(`${z.adres}/podglad/`);
-  await expect.poll(() => stanStrony(p)).toEqual(calosc(2));
+  await o.otworz();
+  await expect.poll(() => stanStrony(o.p)).toEqual(calosc(2));
   await z.stop();
 });
 
 t('P-18 odświeżenie czeka, aż użytkownik skończy pisać', async ({ browser }) => {
-  let n = 1;
-  const z = await adresZWersjami(() => n);
-  const p = await (await browser.newContext()).newPage();
-  await p.goto(`${z.adres}/podglad/`);
-  await expect.poll(() => stanStrony(p)).toEqual(calosc(1));
-  n = 2;
-  await p.goto('about:blank');
-  // Pole dostaje treść, zanim plik wersji dojdzie do strony.
-  await p.addInitScript(() => {
-    if (sessionStorage.getItem('odswiezono') === 'p2') return;
+  const z = await adresZWersjami(() => 1);
+  // Plik wersji dochodzi dopiero wtedy, gdy pole ma już treść.
+  const o = await okno(browser, z, () => {
+    if (sessionStorage.getItem('odswiezono')) return;
     const f = window.fetch; const brama = new Promise((k) => { window.pusc = k; });
     window.fetch = async (...x) => { await brama; return f(...x); };
   });
-  await p.goto(`${z.adres}/podglad/`);
-  await p.locator('input').fill('Czyt');
-  await p.evaluate('pusc()');
-  await p.waitForTimeout(1000);
-  await expect(p.locator('input')).toHaveValue('Czyt');
-  expect(await stanStrony(p)).toEqual({ ...calosc(1), napis: null });
-  await p.locator('input').fill('');
-  await p.locator('input').blur();
-  await expect.poll(() => stanStrony(p)).toEqual(calosc(2));
+  await o.otworz();
+  const pole = o.p.locator('input');
+  await pole.fill('Czyt');
+  await o.p.evaluate('pusc()');
+  await o.p.waitForTimeout(1000);
+  await expect(pole).toHaveValue('Czyt');
+  expect([(await stanStrony(o.p)).napis, o.ile]).toEqual([null, 1]);
+  await pole.fill('');
+  await pole.blur();
+  await expect.poll(() => stanStrony(o.p)).toEqual(calosc(1));
+  expect(o.ile).toBe(2);
   await z.stop();
+});
+
+t('P-19 gdy paczki nie da się zapamiętać albo adres oddaje na zmianę dwie wersje, strona nie odświeża się w kółko', async ({ browser }) => {
+  const z = await adresZWersjami(() => 1);
+  const bezPamieci = await okno(browser, z, "Storage.prototype.setItem = () => { throw new DOMException('x', 'QuotaExceededError'); }");
+  await bezPamieci.otworz();
+  await bezPamieci.p.waitForTimeout(1000);
+  expect([(await stanStrony(bezPamieci.p)).napis, bezPamieci.ile]).toEqual([null, 1]);
+  await z.stop();
+  let pytan = 0;
+  let n = 1;
+  const zmienny = await adresZWersjami((plik) => { if (plik === 'wersja.json') { pytan += 1; n = 1 + (pytan % 2); } return n; });
+  const o = await okno(browser, zmienny);
+  await o.otworz();
+  await o.p.waitForTimeout(1500);
+  expect([(await stanStrony(o.p)).napis, o.ile]).toEqual([null, 2]);
+  await zmienny.stop();
 });
