@@ -21,3 +21,12 @@ for (const katalog of ['app', 'podglad']) {
     expect(bledy).toEqual([]);
   });
 }
+
+test('strona nie może niczego pobrać spoza własnego adresu', async ({ page }) => {
+  await page.goto(`${s.adres}/podglad/`);
+  const zakaz = await page.evaluate(() => new Promise((wynik) => {
+    document.addEventListener('securitypolicyviolation', (e) => wynik(e.effectiveDirective), { once: true });
+    fetch('https://example.com/').then(() => wynik('przeszło'), () => setTimeout(() => wynik('błąd sieci, nie zakaz'), 500));
+  }));
+  expect(zakaz).toBe('connect-src');
+});

@@ -1,7 +1,7 @@
 // Pobiera paczkę spod adresu i porównuje ją z tą, która przeszła testy (plan, rozdz. 5, kryterium 5).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as czekaj } from 'node:timers/promises';
+import { setTimeout as odczekaj } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { PLIK_WERSJI, listaPlikow, skrotPaczki } from './paczka.mjs';
 
@@ -10,7 +10,8 @@ export async function roznice(adres, katalog) {
   const wynik = [];
   const pobrane = new Map();
   const pobierz = async (sciezka) => {
-    const o = await fetch(new URL(sciezka, adres), { cache: 'no-store' });
+    // Zwykła prośba, jak z przeglądarki: `no-store` mogłoby ominąć pamięć usługi stron i pokazać co innego niż telefon.
+    const o = await fetch(new URL(sciezka, adres));
     if (o.status !== 200) throw new Error(`odpowiedź ${o.status}`);
     return Buffer.from(await o.arrayBuffer());
   };
@@ -35,7 +36,7 @@ export async function roznice(adres, katalog) {
 /** Ile sekund przeglądarka może trzymać pliki spod adresu. Bez jawnego czasu nie wiadomo, kiedy stare kopie znikną. */
 export async function waznosc(adres, katalog) {
   const czasy = await Promise.all(['', ...listaPlikow(katalog)].map(async (s) => {
-    const naglowek = (await fetch(new URL(s, adres), { method: 'HEAD', cache: 'no-store' })).headers.get('cache-control');
+    const naglowek = (await fetch(new URL(s, adres))).headers.get('cache-control');
     const czas = /(?:^|[\s,])max-age=(\d+)/.exec(naglowek ?? '');
     if (!czas) throw new Error(`${s || '(adres strony)'}: adres nie podaje, jak długo ważna jest kopia (${naglowek})`);
     return Number(czas[1]);
@@ -43,24 +44,37 @@ export async function waznosc(adres, katalog) {
   return Math.max(...czasy);
 }
 
+/**
+ * Kończy się dopiero wtedy, gdy paczka była pod adresem bez przerwy tak długo, że wygasły wszystkie stare kopie
+ * (ARCH-001, reguła 8; próba P-15). Każda niezgodność po drodze zaczyna liczenie od nowa.
+ */
+export async function potwierdz({ porownaj, ileWazne, czekaj, pisz = () => {}, co = 30, limit = 1320 }) {
+  let zgodneOd = null;
+  for (let czas = 0; czas <= limit; czas += co) {
+    const r = await porownaj();
+    if (r.length) {
+      zgodneOd = null;
+      pisz(`${czas} s: ${r.join('; ')}`);
+    } else {
+      const wazne = await ileWazne();
+      if (wazne > 600) throw new Error(`kopie są ważne ${wazne} s, a ARCH-001 zakłada najwyżej 600`);
+      if (zgodneOd === null) pisz(`${czas} s: paczka jest pod adresem, stare kopie są ważne jeszcze najwyżej ${wazne} s`);
+      zgodneOd ??= czas;
+      if (czas - zgodneOd >= wazne + co) return czas;
+    }
+    await czekaj(co);
+  }
+  throw new Error(`NIEZGODNE: przez ${limit} s paczka nie była pod adresem wystarczająco długo bez przerwy`);
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [adres, katalog] = process.argv.slice(2);
   if (!adres?.endsWith('/') || !katalog) throw new Error('użycie: sprawdz-adres.mjs https://…/podglad/ katalog-paczki');
-  let r;
-  // Usługa stron oddaje starą treść jeszcze do 10 minut po publikacji.
-  for (let i = 0; i < 45; i += 1) {
-    r = await roznice(adres, katalog);
-    if (!r.length) break;
-    console.log(`próba ${i + 1}: ${r[0]}`);
-    await czekaj(15_000);
-  }
-  if (r.length) { console.error(`NIEZGODNE:\n${r.join('\n')}`); process.exit(1); }
-  // Dopiero teraz ponowne otwarcie adresu daje całą nową wersję (ARCH-001, reguła 8; próba P-15).
-  const sekundy = await waznosc(adres, katalog) + 30;
-  if (sekundy > 900) throw new Error(`kopie są ważne ${sekundy} s: to dłużej, niż zakłada ARCH-001`);
-  console.log(`paczka jest pod adresem; czekam ${sekundy} s, aż wygasną stare kopie`);
-  await czekaj(sekundy * 1000);
-  r = await roznice(adres, katalog);
-  if (r.length) { console.error(`NIEZGODNE po odczekaniu:\n${r.join('\n')}`); process.exit(1); }
-  console.log(`ZGODNE: ${adres}\n${readFileSync(join(katalog, PLIK_WERSJI), 'utf8')}`);
+  const czas = await potwierdz({
+    porownaj: () => roznice(adres, katalog),
+    ileWazne: () => waznosc(adres, katalog),
+    czekaj: (s) => odczekaj(s * 1000),
+    pisz: console.log,
+  });
+  console.log(`ZGODNE po ${czas} s: ${adres}\n${readFileSync(join(katalog, PLIK_WERSJI), 'utf8')}`);
 }

@@ -10,7 +10,7 @@ export async function serwerKatalogow(katalogi, pamiec = () => 'max-age=600') {
     const [, , k, ...reszta] = decodeURIComponent(q.url.split('?')[0]).split('/');
     const plik = katalogi[k] && join(katalogi[k], reszta.join('/') || 'index.html');
     if (!plik || !existsSync(plik) || !statSync(plik).isFile()) return o.writeHead(404).end();
-    o.writeHead(200, { 'Content-Type': `${TYPY[extname(plik)] ?? 'application/octet-stream'}; charset=utf-8`, 'Cache-Control': pamiec(plik) }).end(readFileSync(plik));
+    o.writeHead(200, { 'Content-Type': `${TYPY[extname(plik)] ?? 'application/octet-stream'}; charset=utf-8`, 'Cache-Control': pamiec(plik, q) }).end(readFileSync(plik));
   });
   await new Promise((k) => s.listen(0, '127.0.0.1', k));
   return { adres: `http://localhost:${s.address().port}/dziennik-nawykow`, stop: () => new Promise((k) => { s.closeAllConnections(); s.close(k); }) };
