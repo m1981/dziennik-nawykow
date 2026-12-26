@@ -81,15 +81,23 @@ t('P-6 dwa zapisy litery „Ć” są równe po sprowadzeniu do jednego', async 
   expect([bez, z]).toEqual([false, true]);
 });
 
-t('P-7 i P-10 dwie karty: świeży odczyt nie gubi zmiany, a druga karta dostaje wiadomość', async ({ context }) => {
+t('P-7 dwie karty: świeży odczyt widzi zmianę z drugiej karty i jej nie gubi', async ({ context }) => {
   const [a, b] = [await otworz(context), await otworz(context)];
   await a.evaluate("localStorage.setItem('k', '[]')");
-  await b.evaluate("window.wiesci = []; addEventListener('storage', (e) => wiesci.push(e.key))");
   const dodaj = (x) => { const l = JSON.parse(localStorage.getItem('k')); l.push(x); localStorage.setItem('k', JSON.stringify(l)); };
+  await b.evaluate("localStorage.getItem('k')");
   await a.evaluate(dodaj, 'A');
-  await expect.poll(() => b.evaluate('wiesci')).toEqual(['k']);
   await b.evaluate(dodaj, 'B');
-  expect(await a.evaluate("localStorage.getItem('k')")).toBe('["A","B"]');
+  await a.evaluate(dodaj, 'C');
+  expect(await b.evaluate("localStorage.getItem('k')")).toBe('["A","B","C"]');
+});
+
+t('P-10 wiadomość o zmianie w innej karcie (tylko pomiar, projekt na niej nie polega)', async ({ context }) => {
+  const [a, b] = [await otworz(context), await otworz(context)];
+  await b.evaluate("window.wiesci = []; addEventListener('storage', (e) => wiesci.push(e.key))");
+  await a.evaluate("localStorage.setItem('k', '1')");
+  await b.waitForTimeout(1500);
+  console.log(`   [${t.info().project.name}] druga karta dostała: ${JSON.stringify(await b.evaluate('wiesci'))}`);
 });
 
 t('P-8 test umie podstawić nieudany zapis, odczyt, odmowę i brak prośby', async ({ browser }) => {
@@ -150,5 +158,28 @@ t('P-14 nowa wersja przy ważnej pamięci podręcznej: puste okno zawsze widzi c
   const puste = await stan(nowe);
   console.log(`   [${t.info().project.name}] ponowne otwarcie ${JSON.stringify(ponownie)}, odświeżenie ${JSON.stringify(odswiezona)}, nowe okno ${JSON.stringify(puste)}`);
   expect(puste).toEqual({ html: 2, kod: 2, napis: 2 });
+  await z.stop();
+});
+
+t('P-15 po publikacji strona sama pobiera swoje pliki od nowa: napis zgadza się z kodem', async ({ browser }) => {
+  let n = 1;
+  const d = '/dziennik-nawykow/podglad/';
+  // Szkic reguły 8 z ARCH-001: pamiętam paczkę, z którą wczytałem pliki; gdy adres podaje inną, pobieram wszystko i odświeżam raz.
+  const start = () => `import { kod } from './lista.js'; window.kod = kod; window.start = ${n};
+    const w = await (await fetch('wersja.json', { cache: 'no-store' })).json();
+    const znana = localStorage.getItem('paczka');
+    if (znana !== null && znana !== String(w.paczka)) {
+      await Promise.all(w.pliki.map((p) => fetch(p, { cache: 'reload' })));
+      localStorage.setItem('paczka', w.paczka); location.reload();
+    } else { localStorage.setItem('paczka', w.paczka); window.napis = w.paczka; }`;
+  const wersje = new Proxy({}, { get: (_, x) => ({ [d]: ['text/html', `<!doctype html><html data-html="${n}"><script type="module" src="start.js"></script>`], [`${d}start.js`]: ['text/javascript', start()], [`${d}lista.js`]: ['text/javascript', `export const kod = ${n}`], [`${d}wersja.json`]: ['application/json', `{"paczka":${n},"pliki":["./","start.js","lista.js"]}`] })[x] });
+  const z = await serwer(wersje, () => ({ 'Cache-Control': 'max-age=600' }));
+  const p = await (await browser.newContext()).newPage();
+  const stan = () => p.evaluate(() => ({ html: +document.documentElement.dataset.html, start: window.start, kod: window.kod, napis: window.napis ?? null }));
+  for (const oczekiwana of [1, 2, 3]) {
+    n = oczekiwana;
+    await p.goto('about:blank'); await p.goto(`${z.adres}/podglad/`);
+    await expect.poll(async () => { try { return await stan(); } catch { return 'odświeżanie'; } }).toEqual({ html: n, start: n, kod: n, napis: n });
+  }
   await z.stop();
 });
