@@ -16,7 +16,8 @@ for (const katalog of ['app', 'podglad']) {
     await page.goto(`${s.adres}/${katalog}/`);
     await expect(page.getByRole('heading', { name: 'Dziennik nawyków' })).toBeVisible();
     const wersja = await (await page.request.get(`${s.adres}/${katalog}/wersja.json`)).json();
-    expect(wersja).toMatchObject({ rodzaj: 'kandydat', pliki: ['index.html'] });
+    expect(wersja.rodzaj).toBe('kandydat');
+    expect(Object.keys(wersja.pliki)).toEqual(['./', 'index.html']);
     expect(bledy).toEqual([]);
   });
 }

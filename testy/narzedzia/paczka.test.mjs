@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,7 +22,8 @@ test('paczka to pliki bez zmian i plik wersji obok', () => {
   const w = zloz(z);
   assert.deepEqual(readFileSync(join(z.cel, 'js/a.js')), readFileSync(join(z.zrodlo, 'js/a.js')));
   assert.deepEqual(JSON.parse(readFileSync(join(z.cel, 'wersja.json'), 'utf8')), w);
-  assert.deepEqual(w.pliki, ['index.html', 'js/a.js']);
+  const skrot = (plik) => createHash('sha256').update(readFileSync(join(z.zrodlo, plik))).digest('hex');
+  assert.deepEqual(w.pliki, { './': skrot('index.html'), 'index.html': skrot('index.html'), 'js/a.js': skrot('js/a.js') });
   assert.match(w.paczka, /^[0-9a-f]{64}$/);
 });
 
