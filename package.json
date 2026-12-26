@@ -1,0 +1,8 @@
+{
+  "name": "dziennik-nawykow",
+  "private": true,
+  "type": "module",
+  "description": "Tylko narzędzia: aplikacja w katalogu strona/ nie ma zależności.",
+  "scripts": { "test:silniki": "playwright test testy/silniki" },
+  "devDependencies": { "@playwright/test": "1.66.1" }
+}
