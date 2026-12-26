@@ -1,0 +1,12 @@
+{
+  "name": "dziennik-nawykow",
+  "private": true,
+  "type": "module",
+  "description": "Tylko narzędzia: aplikacja w katalogu strona/ nie ma zależności.",
+  "scripts": {
+    "paczka": "node narzedzia/paczka.mjs",
+    "test:narzedzia": "node --test testy/narzedzia/*.test.mjs",
+    "test:strona": "playwright test testy/strona"
+  },
+  "devDependencies": { "@playwright/test": "1.66.1" }
+}
