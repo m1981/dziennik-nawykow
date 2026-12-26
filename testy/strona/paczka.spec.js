@@ -1,6 +1,5 @@
 // Ta sama paczka otwiera się w obu katalogach, na obu platformach.
 import { expect, test } from '@playwright/test';
-import { listaPlikow } from '../../narzedzia/paczka.mjs';
 import { serwerKatalogow } from '../serwer.js';
 
 let s;
@@ -18,7 +17,7 @@ for (const katalog of ['app', 'podglad']) {
     await expect(page.getByRole('heading', { name: 'Dziennik nawyków' })).toBeVisible();
     const wersja = await (await page.request.get(`${s.adres}/${katalog}/wersja.json`)).json();
     expect(wersja.rodzaj).toBe('kandydat');
-    expect(Object.keys(wersja.pliki)).toEqual(['./', ...listaPlikow('paczka').filter((x) => x !== 'wersja.json')]);
+    await expect(page.locator('#wersja p')).toHaveText([`wersja ${wersja.commit.slice(0, 7)}`, `paczka ${wersja.paczka.slice(0, 8)}`, 'kandydat — nie wydanie']);
     expect(bledy).toEqual([]);
   });
 }

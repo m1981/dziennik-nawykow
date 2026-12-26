@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { zloz } from '../../narzedzia/paczka.mjs';
-import { roznice } from '../../narzedzia/sprawdz-adres.mjs';
+import { roznice, waznosc } from '../../narzedzia/sprawdz-adres.mjs';
 import { serwerKatalogow } from '../serwer.js';
 
 const COMMIT = 'a'.repeat(40);
@@ -21,9 +20,7 @@ test('paczka to pliki bez zmian i plik wersji obok', () => {
   const z = zrodla();
   const w = zloz(z);
   assert.deepEqual(readFileSync(join(z.cel, 'js/a.js')), readFileSync(join(z.zrodlo, 'js/a.js')));
-  assert.deepEqual(JSON.parse(readFileSync(join(z.cel, 'wersja.json'), 'utf8')), w);
-  const skrot = (plik) => createHash('sha256').update(readFileSync(join(z.zrodlo, plik))).digest('hex');
-  assert.deepEqual(w.pliki, { './': skrot('index.html'), 'index.html': skrot('index.html'), 'js/a.js': skrot('js/a.js') });
+  assert.deepEqual(JSON.parse(readFileSync(join(z.cel, 'wersja.json'), 'utf8')), { commit: COMMIT, paczka: w.paczka, rodzaj: 'kandydat' });
   assert.match(w.paczka, /^[0-9a-f]{64}$/);
 });
 
@@ -63,4 +60,14 @@ test('sprawdzenie adresu wykrywa każdą różnicę', async (t) => {
   writeFileSync(join(pod, 'js/a.js'), readFileSync(join(z.cel, 'js/a.js')));
   writeFileSync(join(pod, 'wersja.json'), '{}');
   assert.deepEqual(await roznice(adres, z.cel), ['wersja.json: inna treść'], 'stary plik wersji');
+});
+
+test('czas czekania to najdłuższa ważność kopii; bez jawnego czasu sprawdzenie odmawia', async (t) => {
+  const z = zrodla(); zloz(z);
+  let pamiec = (plik) => (plik.endsWith('a.js') ? 'public, max-age=700' : 'max-age=600');
+  const s = await serwerKatalogow({ podglad: z.cel }, (plik) => pamiec(plik));
+  t.after(() => s.stop());
+  assert.equal(await waznosc(`${s.adres}/podglad/`, z.cel), 700);
+  pamiec = (plik) => (plik.endsWith('a.js') ? 's-maxage=700' : 'max-age=600');
+  await assert.rejects(waznosc(`${s.adres}/podglad/`, z.cel), /a\.js: adres nie podaje/);
 });

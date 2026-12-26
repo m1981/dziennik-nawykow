@@ -32,6 +32,17 @@ export async function roznice(adres, katalog) {
   return wynik;
 }
 
+/** Ile sekund przeglądarka może trzymać pliki spod adresu. Bez jawnego czasu nie wiadomo, kiedy stare kopie znikną. */
+export async function waznosc(adres, katalog) {
+  const czasy = await Promise.all(['', ...listaPlikow(katalog)].map(async (s) => {
+    const naglowek = (await fetch(new URL(s, adres), { method: 'HEAD', cache: 'no-store' })).headers.get('cache-control');
+    const czas = /(?:^|[\s,])max-age=(\d+)/.exec(naglowek ?? '');
+    if (!czas) throw new Error(`${s || '(adres strony)'}: adres nie podaje, jak długo ważna jest kopia (${naglowek})`);
+    return Number(czas[1]);
+  }));
+  return Math.max(...czasy);
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [adres, katalog] = process.argv.slice(2);
   if (!adres?.endsWith('/') || !katalog) throw new Error('użycie: sprawdz-adres.mjs https://…/podglad/ katalog-paczki');
@@ -44,5 +55,12 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     await czekaj(15_000);
   }
   if (r.length) { console.error(`NIEZGODNE:\n${r.join('\n')}`); process.exit(1); }
+  // Dopiero teraz ponowne otwarcie adresu daje całą nową wersję (ARCH-001, reguła 8; próba P-15).
+  const sekundy = await waznosc(adres, katalog) + 30;
+  if (sekundy > 900) throw new Error(`kopie są ważne ${sekundy} s: to dłużej, niż zakłada ARCH-001`);
+  console.log(`paczka jest pod adresem; czekam ${sekundy} s, aż wygasną stare kopie`);
+  await czekaj(sekundy * 1000);
+  r = await roznice(adres, katalog);
+  if (r.length) { console.error(`NIEZGODNE po odczekaniu:\n${r.join('\n')}`); process.exit(1); }
   console.log(`ZGODNE: ${adres}\n${readFileSync(join(katalog, PLIK_WERSJI), 'utf8')}`);
 }

@@ -39,12 +39,9 @@ export function zloz({ zrodlo, cel, commit, rodzaj }) {
     mkdirSync(dirname(join(cel, s)), { recursive: true });
     cpSync(join(zrodlo, s), join(cel, s));
   }
-  const czytaj = (s) => readFileSync(join(cel, s));
-  // `./` to ta sama strona pod adresem katalogu; przeglądarka trzyma ją osobno (ARCH-001, reguła 8).
-  const skroty = Object.fromEntries([['./', 'index.html'], ...pliki.map((s) => [s, s])].map(([adres, s]) => [adres, sha256(czytaj(s))]));
-  const wersja = { commit, paczka: skrotPaczki(pliki, czytaj), rodzaj, pliki: skroty };
+  const wersja = { commit, paczka: skrotPaczki(pliki, (s) => readFileSync(join(cel, s))), rodzaj };
   writeFileSync(join(cel, PLIK_WERSJI), `${JSON.stringify(wersja, null, 1)}\n`);
-  return wersja;
+  return { ...wersja, plikow: pliki.length };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
@@ -52,5 +49,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // Niezapisana zmiana dałaby paczkę, której nie ma w commicie podanym na stronie.
   if (git('status', '--porcelain', '--ignored', '--', 'strona')) throw new Error('strona/ ma zmiany poza commitem');
   const w = zloz({ zrodlo: 'strona', cel: 'paczka', commit: git('rev-parse', 'HEAD'), rodzaj: process.argv[2] ?? 'kandydat' });
-  console.log(`commit ${w.commit}\npaczka ${w.paczka}\nadresów ${Object.keys(w.pliki).length}, rodzaj: ${w.rodzaj}`);
+  console.log(`commit ${w.commit}\npaczka ${w.paczka}\nplików ${w.plikow}, rodzaj: ${w.rodzaj}`);
 }

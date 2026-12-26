@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { napisy } from '../../strona/js/wersja.js';
 
-const PLIK = { commit: '0123456789abcdef0123456789abcdef01234567', paczka: 'fedcba98'.repeat(8), rodzaj: 'kandydat', pliki: {} };
+const PLIK = { commit: '0123456789abcdef0123456789abcdef01234567', paczka: 'fedcba98'.repeat(8), rodzaj: 'kandydat' };
 const zPliku = (zmiana = {}) => napisy(JSON.stringify({ ...PLIK, ...zmiana }));
 const NIEZNANA = { nieznana: true };
 
@@ -36,8 +36,4 @@ test('REQ-008 znaki inne niż skrót to wersja nieznana', () => {
   assert.deepEqual(zPliku({ commit: '<b>12345' }), NIEZNANA);
   assert.deepEqual(zPliku({ paczka: 'x0123456789' }), NIEZNANA);
   assert.deepEqual(zPliku({ commit: 'x0123456789' }), NIEZNANA);
-});
-
-test('REQ-008 brak samej listy plików nie ukrywa wersji', () => {
-  assert.deepEqual(zPliku({ pliki: undefined }), { wersja: '0123456', paczka: 'fedcba98', kandydat: true });
 });
