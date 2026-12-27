@@ -8,7 +8,7 @@ Użycie:
 
 Nikt nie wpisuje stanu ręcznie. Stan wynika z treści pliku (skrót SHA-256 całego pliku), z zapisów
 przeglądów i z rekordów bramek. Zmiana treści po przeglądzie albo po podpisie cofa stan sama.
-Zakres v0: PLAN i REQ. Czego v0 nie sprawdza: podpisanego tagu (Z4), tożsamości zapisującego (Z1, Z3),
+Zakres v0: PLAN, REQ i ARCH (tylko zgodność z rekordem bramki 2a). Czego v0 nie sprawdza: podpisanego tagu (Z4), tożsamości zapisującego (Z1, Z3),
 anulowania wymagań. Te braki są opisane w HARNESS.md.
 """
 import hashlib
@@ -136,6 +136,17 @@ def stan(katalog):
             sk = skrot(sc_sc)
             st = "w baseline" if podpisane and sk in podpisane and not any(b.startswith(fn + ":") for b in bledy) else ("zweryfikowane" if sk in zweryfikowane else "proponowane")
             obiekty.append((f"ścieżki {fn}", fn, sk, st, zweryfikowane.get(sk, "")))
+
+    # --- ARCH: jeden plik na funkcję, rekord bramki 2a podaje skrót zatwierdzonej treści
+    ka = p("architektura")
+    podpisane = set(re.findall(RE_SKROT, tekst(p("architektura", "BRAMKA-2a.md")))) if os.path.exists(p("architektura", "BRAMKA-2a.md")) else set()
+    for f in sorted(os.listdir(ka)) if os.path.isdir(ka) else []:
+        if re.fullmatch(r"ARCH-\d{3}\.md", f):
+            sk = skrot(os.path.join(ka, f))
+            zgodna = sk in podpisane
+            if podpisane and not zgodna:
+                bledy.append(f"{f[:-3]}: treść ma inny skrót niż w rekordzie bramki 2a")
+            obiekty.append((f[:-3], "architektura", sk, "zatwierdzona" if zgodna else "wstępna", "podpis: BRAMKA-2a.md" if zgodna else ""))
     return obiekty, bledy, funkcje
 
 

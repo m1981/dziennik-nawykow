@@ -121,5 +121,18 @@ class Reguly(unittest.TestCase):
         self.assertTrue(any("SCIEZKI.md" in b for b in r.stan()[1]))
 
 
+    def test_architektura_zmieniona_po_bramce_2a(self):
+        r = Repo()
+        self.assertNotIn("ARCH-001", r.stan()[0])
+        r.pisz("architektura/ARCH-001.md", "# ARCH-001\n")
+        self.assertEqual((r.stan()[0]["ARCH-001"], r.stan()[1]), ("wstępna", []))
+        r.pisz("architektura/BRAMKA-2a.md", f"| Skrót | `{r.skrot('architektura/ARCH-001.md')}` |\n")
+        self.assertEqual((r.stan()[0]["ARCH-001"], r.stan()[1]), ("zatwierdzona", []))
+        r.pisz("architektura/ARCH-001.md", "# ARCH-001\n\ndopisek po podpisie\n")
+        st, bl = r.stan()
+        self.assertEqual(st["ARCH-001"], "wstępna")
+        self.assertTrue(any("bramki 2a" in b for b in bl))
+
+
 if __name__ == "__main__":
     unittest.main()
