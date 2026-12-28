@@ -18,7 +18,7 @@ Ta instrukcja jest dla każdego, kto tu pracuje: agenta piszącego treść, agen
 2. **Skrót treści.** Skrótem obiektu jest SHA-256 całego pliku. Plik obiektu zawiera wyłącznie treść; stan i dowody leżą w innych plikach.
 3. **Zmiana treści cofa stan.** Po zmianie pliku jego przegląd przestaje się liczyć. Zmiana pliku objętego podpisem jest błędem kontroli; taką rzecz otwiera ponownie tylko operator.
 4. **Odrzucona treść nie wraca.** Treści o skrócie odrzuconym w przeglądzie nie zgłasza się ponownie bez zmiany.
-5. **Gałęzie.** Praca powstaje na gałęziach roboczych. Do `main` trafia tylko to, co zatwierdził operator.
+5. **Gałęzie.** Praca powstaje na gałęziach roboczych. Plan, wymagania i architektura trafiają do `main` tylko po zatwierdzeniu przez operatora. Kod i narzędzia: po testach i przeglądzie bez uwag „blokuje” (punkt 7 niżej).
 
 ## Układ plików
 
@@ -63,7 +63,7 @@ Zapis przeglądu zawiera tabelę `| Plik | SHA-256 | Wynik |`, w której wynik k
 4. Poprawki z gotowym brzmieniem autor wprowadza słowo w słowo. Potem jest jedna wąska runda sprawdzenia: tylko różnica i zgodność z brzmieniem z przeglądu. Uwagi z tej rundy, które nie blokują, trafiają do kolejki, nie do treści. Uwaga, której niepoprawienie uniemożliwia wykonanie kroku ścieżki albo przejście bramki opisanych w planie lub w modelu stanu, ma klasę „blokuje”, nawet jeśli nie przeszkadza w bieżącym zatwierdzeniu; recenzent wskazuje w uwadze ten krok.
 5. Operator zatwierdza zestaw w bramce 2; powstaje rekord i gałąź trafia do `main`.
 6. **Architektura.** Autor pisze `ARCH-nnn.md`, weryfikator sprawdza ją według `harness/zlecenia/ARCH.md`, operator zatwierdza w bramce 2a. Skrót stoi w pytaniu, a pytanie dotyczy jednej rzeczy; w odpowiedzi wystarczy „zatwierdzam”.
-7. **Przyrost**, w kolejności z architektury (rozdz. 7). Autor testów pisze testy z wymagania i pokazuje, że oblewają. Autor kodu pisze kod. Weryfikator sprawdza kod i testy. Gotowe: CI przechodzi, a przegląd nie ma uwag „blokuje”. Przyrost rozlicza się tylko tymi krokami ścieżek, których funkcje już istnieją. Kto wpuszcza kod do `main`: pytanie do operatora, D28.
+7. **Przyrost**, w kolejności z architektury (rozdz. 7). Autor testów pisze testy z wymagania i pokazuje, że oblewają. Autor kodu pisze kod. Weryfikator sprawdza kod i testy. Gotowe: CI przechodzi, a przegląd nie ma uwag „blokuje”. Przyrost rozlicza się tylko tymi krokami ścieżek, których funkcje już istnieją. Taki kod trafia do `main` bez pytania operatora („d28 tak”, 2026-12-28); zgoda na wydanie i próba na telefonie zostają jego.
 8. **Próba na telefonie.** Operator otwiera adres podglądu i przechodzi ścieżki przyrostu. Zapis: ścieżka, wersja i paczka ze strony, telefon, dosłowne słowa, data. „OK” bez wersji nie jest dowodem.
 9. **Kandydat, bramka 4.** Kryteria: plan, rozdz. 5. Bez próby na telefonie operatora wydania nie ma.
 10. **Wydanie, bramka 5.** Operator odbiera, CI publikuje tę samą paczkę pod adresem wydania. Wydania się nie zmienia; poprawka to następne wydanie.
