@@ -85,7 +85,6 @@ Lista z przeglądu spójności z 2026-12-28. Rzeczy zatwierdzonych nie zmieniamy
 | Co | Dlaczego | Kiedy |
 |---|---|---|
 | Pełne GS-03 i REQ-005 | w kroku 2 sprawdzone tylko ze stanem po GS-01, bo zmiana nazwy i usuwanie powstają w kroku 3 | krok 3 |
-| Krótka próba na iPhonie po kroku 2: 6 nawyków klawiszem klawiatury, zamknięcie Safari zaraz po dodaniu, ponowne otwarcie | sprawdza decyzję A-5 (`localStorage`) i to, czy pole nie chowa się pod klawiaturą | teraz |
 | Co z tekstem w polu i komunikatem, gdy po powrocie dane znów są czytelne | ARCH-001 mówi tylko „do udanego odczytu” | krok 4 |
 | Pole dodawania czyści się tylko po udanym dodaniu, a nie po każdym `zapisane` | ARCH-001, rozdz. 2, mówi szerzej niż REQ-001; wygrywa wymaganie | krok 3 |
 | Zmiana nazwy nawyku usuniętego w drugiej karcie: ustalić komunikat | ARCH-001 nie mówi, co z wpisanym tekstem | krok 3 |

@@ -39,3 +39,7 @@ Wypisane przed podpisem: adres `m1981.github.io/dziennik-nawykow/app/`; dane tyl
 ## Kolejka (nie weszło do zatwierdzonej treści)
 
 W-5 (mieszanka wersji powstaje też po wejściu z odsyłacza) i W-6 (reguła 8 sprawdzona już na stronach GitHuba i na iPhonie, treść o tym nie mówi) z przeglądu nr 4.
+
+## Próba przyrostu „dodawanie i trwałość” na telefonie
+
+Operator, 2026-12-28, iPhone 14 Pro: „d31 ok”. Pytanie opisywało pięć kroków: zwykła karta Safari, wersja bc54769 i paczka 9d19797b na dole strony, sześć nawyków zatwierdzonych klawiszem klawiatury, odmowa powtórzonej nazwy, siódmy nawyk i zamknięcie Safari, po ponownym otwarciu siedem nawyków.
