@@ -1,4 +1,4 @@
-// REQ-008, punkt 3: napis zależnie od pliku wersji. Dodanie nawyku „Czytanie” z tego punktu dochodzi w kroku 2, razem z listą.
+// REQ-008, punkt 3: napis zależnie od pliku wersji, a dodanie nawyku „Czytanie” działa przy każdym z nich.
 import { expect, test } from '@playwright/test';
 import { serwerKatalogow } from '../serwer.js';
 
@@ -9,6 +9,12 @@ const NIEZNANA = ['wersja nieznana'];
 let s;
 test.beforeAll(async () => { s = await serwerKatalogow({ podglad: 'paczka' }); });
 test.afterAll(async () => { await s.stop(); });
+
+const dodajCzytanie = async (page) => {
+  await page.getByRole('textbox', { name: 'Nowy nawyk', exact: true }).fill('Czytanie');
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await expect(page.getByRole('listitem')).toHaveText(['Czytanie']);
+};
 
 for (const [nazwa, odpowiedz, napisy] of [
   ['kandydat', { json: PLIK }, PELNY],
@@ -25,6 +31,13 @@ for (const [nazwa, odpowiedz, napisy] of [
     await page.goto(`${s.adres}/podglad/`);
     await expect(page.locator('#wersja p')).toHaveText(napisy);
     await expect(page.locator('#wersja')).toBeInViewport();
+    await dodajCzytanie(page);
     expect(bledy).toEqual([]);
   });
 }
+
+test('REQ-008, ARCH-001 reguła 8: lista nie czeka na plik wersji', async ({ page }) => {
+  await page.route('**/wersja.json', () => {}); // odpowiedź nigdy nie przychodzi
+  await page.goto(`${s.adres}/podglad/`);
+  await dodajCzytanie(page);
+});
