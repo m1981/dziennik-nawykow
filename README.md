@@ -4,4 +4,6 @@ Aplikacja próbna: prosty dziennik nawyków. Etap 1 — aplikacja w przeglądarc
 
 Stan: plan zatwierdzony w bramce 1 (`plan/PLAN.md`, rekord `plan/BRAMKA-1.md`). Gałąź `main` jest przeznaczona na treści zatwierdzone przez operatora.
 
+Licencja: wszystkie prawa zastrzeżone ([`LICENSE`](LICENSE)).
+
 Jak tu się pracuje: [`HARNESS.md`](HARNESS.md). Bieżące stany: `python3 harness/stan.py`.

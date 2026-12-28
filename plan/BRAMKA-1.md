@@ -37,3 +37,7 @@ Nagłówek planu (wiersze „Stan” i „Następny krok”) jest objęty skrót
 ## Do zrobienia przez operatora (wynika z wariantu H1)
 
 Przed upublicznieniem repozytorium: przegląd autorów i stopek commitów (`git log --format='%an <%ae>%n%b'`) oraz decyzja o licencji (plan, rozdz. 10). Upublicznienie jest nieodwracalne. Termin: przy szkielecie v0, przed pierwszym adresem podglądu.
+
+## Uzupełnienie 2026-12-28: licencja
+
+Operator: „D27 A”. Pytanie brzmiało: licencja dziennika; A: wszystkie prawa zastrzeżone, B: MIT. Skutek: plik `LICENSE`. Decyzja zapadła po pierwszym adresie podglądu (2026-12-26), a nie przed nim, jak wymagał ten rekord; agent przeoczył ten warunek.

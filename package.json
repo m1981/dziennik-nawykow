@@ -1,6 +1,7 @@
 {
   "name": "dziennik-nawykow",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Tylko narzędzia: aplikacja w katalogu strona/ nie ma zależności.",
   "scripts": {
