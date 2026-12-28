@@ -29,7 +29,8 @@ test('ARCH-001 reguła 9: ikona zajmuje co najmniej dwa miejsca i nie jest rozci
   assert.equal(ogranicz('123456789012345678901234567890123456789💧'), '123456789012345678901234567890123456789');
 });
 
-test('ARCH-001 reguła 9: ikona złożona z kilku znaków też zostaje cała albo wcale', () => {
+// Tylko funkcja `ogranicz`: w polu przeglądarki wcześniej tnie `maxlength`, po swojemu.
+test('ARCH-001 reguła 9: sama funkcja `ogranicz` zostawia ikonę złożoną z kilku znaków całą albo wcale', () => {
   // Flaga zajmuje 4 miejsca, rodzina 8: ucięta flaga byłaby literą, a ucięta rodzina inną ikoną.
   assert.equal(ogranicz('123456789012345678901234567890123456🇵🇱'), '123456789012345678901234567890123456🇵🇱');
   assert.equal(ogranicz('12345678901234567890123456789012345678🇵🇱'), '12345678901234567890123456789012345678');
