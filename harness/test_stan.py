@@ -13,13 +13,14 @@ import stan as S  # noqa: E402
 
 PLAN = "# Plan\n\n| ID | Typ | Funkcja | Cel |\n|---|---|---|---|\n| ZAK-01 | funkcja | Lista | CEL-01 |\n| ZAK-N1 | narzędzia | Szkielet | — |\n"
 REQ = "# {id} — Tytuł\n\n- Funkcja: ZAK-01\n\n## Treść\n\n{tresc}\n\n## Warunek sprawdzenia\n\nWidać wynik na ekranie.\n"
+ZGODA = "| Przejście | zweryfikowany → zatwierdzony |\n"
 
 
 class Repo:
     def __init__(self):
         self.d = tempfile.mkdtemp()
         self.pisz("plan/PLAN.md", PLAN)
-        self.pisz("plan/BRAMKA-1.md", f"podpis: {self.skrot('plan/PLAN.md')}\n")
+        self.pisz("plan/BRAMKA-1.md", ZGODA + f"podpis: {self.skrot('plan/PLAN.md')}\n")
 
     def pisz(self, sc, t):
         p = os.path.join(self.d, sc)
@@ -42,7 +43,7 @@ class Repo:
 
     def bramka2(self, pliki):
         w = "".join(f"| `{sc}` | `{self.skrot(sc)}` |\n" for sc in pliki)
-        self.pisz("wymagania/ZAK-01/BRAMKA-2.md", "| Plik | SHA-256 |\n|---|---|\n" + w)
+        self.pisz("wymagania/ZAK-01/BRAMKA-2.md", ZGODA + "\n| Plik | SHA-256 |\n|---|---|\n" + w)
 
     def stan(self):
         ob, bledy, _ = S.stan(self.d)
@@ -126,12 +127,31 @@ class Reguly(unittest.TestCase):
         self.assertNotIn("ARCH-001", r.stan()[0])
         r.pisz("architektura/ARCH-001.md", "# ARCH-001\n")
         self.assertEqual((r.stan()[0]["ARCH-001"], r.stan()[1]), ("wstępna", []))
-        r.pisz("architektura/BRAMKA-2a.md", f"| Skrót | `{r.skrot('architektura/ARCH-001.md')}` |\n")
+        r.pisz("architektura/BRAMKA-2a.md", ZGODA + f"| Skrót | `{r.skrot('architektura/ARCH-001.md')}` |\n")
         self.assertEqual((r.stan()[0]["ARCH-001"], r.stan()[1]), ("zatwierdzona", []))
         r.pisz("architektura/ARCH-001.md", "# ARCH-001\n\ndopisek po podpisie\n")
         st, bl = r.stan()
         self.assertEqual(st["ARCH-001"], "wstępna")
         self.assertTrue(any("bramki 2a" in b for b in bl))
+
+
+    def test_rekord_bez_zgody_niczego_nie_zatwierdza(self):
+        """Sam skrót w rekordzie to nie zgoda: rekord odmowy też go podaje (audyt słownika, 2026-12-28)."""
+        for zapis in ("| Przejście | zweryfikowany → odrzucony |\n", "Operator: „nie”.\n", "| Przejście | zatwierdzony → wstępny |\n"):
+            r = Repo()
+            r.req("REQ-001"); r.sciezki()
+            r.przeglad(1, {"wymagania/ZAK-01/REQ-001.md": "zweryfikowane", "wymagania/ZAK-01/SCIEZKI.md": "zweryfikowane"})
+            r.bramka2(["wymagania/ZAK-01/REQ-001.md", "wymagania/ZAK-01/SCIEZKI.md"])
+            r.pisz("architektura/ARCH-001.md", "# ARCH-001\n")
+            r.pisz("architektura/BRAMKA-2a.md", ZGODA + f"`{r.skrot('architektura/ARCH-001.md')}`\n")
+            st, bl = r.stan()
+            self.assertEqual((st["PLAN"], st["REQ-001"], st["ARCH-001"], bl), ("zatwierdzony", "w baseline", "zatwierdzona", []))
+            for plik, obiekt in (("architektura/BRAMKA-2a.md", "ARCH-001"), ("wymagania/ZAK-01/BRAMKA-2.md", "REQ-001"), ("plan/BRAMKA-1.md", "PLAN")):
+                with open(os.path.join(r.d, plik), encoding="utf-8") as f:
+                    r.pisz(plik, f.read().replace(ZGODA, zapis))
+                st, bl = r.stan()
+                self.assertNotIn(st[obiekt], ("zatwierdzony", "zatwierdzona", "w baseline"), (obiekt, zapis))
+                self.assertTrue(any(os.path.basename(plik) in b for b in bl), (plik, bl))
 
 
 if __name__ == "__main__":

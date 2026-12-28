@@ -46,6 +46,16 @@ def stan(katalog):
     bledy, obiekty = [], []
     p = lambda *x: os.path.join(katalog, *x)
 
+    def zgoda(*x):
+        """Treść rekordu bramki, ale tylko gdy zapisuje zgodę. Sam skrót nie wystarcza: rekord odmowy też go podaje."""
+        if not os.path.exists(p(*x)):
+            return None
+        t = tekst(p(*x))
+        if re.search(r"^\|\s*Przejście\s*\|[^|\n]*→\s*zatwierdzon[^|\n]*\|", t, flags=re.M):
+            return t
+        bledy.append(f"{x[-1]}: rekord nie zapisuje zgody (wiersz „Przejście” ze strzałką do „zatwierdzony”)")
+        return None
+
     # --- PLAN
     plan_ok, funkcje = False, {}
     if not os.path.exists(p("plan", "PLAN.md")):
@@ -53,8 +63,9 @@ def stan(katalog):
     else:
         s_plan = skrot(p("plan", "PLAN.md"))
         st, uw = "wstępny", ""
-        if os.path.exists(p("plan", "BRAMKA-1.md")):
-            podpisane = re.findall(RE_SKROT, tekst(p("plan", "BRAMKA-1.md")))
+        rekord = zgoda("plan", "BRAMKA-1.md")
+        if rekord:
+            podpisane = re.findall(RE_SKROT, rekord)
             if s_plan in podpisane:
                 st, plan_ok = "zatwierdzony", True
             else:
@@ -80,8 +91,9 @@ def stan(katalog):
                 elif wynik == "odrzucone":
                     odrzucone.add(sk)
         podpisane = set()
-        if os.path.exists(os.path.join(kf, "BRAMKA-2.md")):
-            podpisane = {sk for _, sk, _ in wiersze_skrotow(tekst(os.path.join(kf, "BRAMKA-2.md")))}
+        rekord = zgoda("wymagania", fn, "BRAMKA-2.md")
+        if rekord:
+            podpisane = {sk for _, sk, _ in wiersze_skrotow(rekord)}
         pliki = sorted(f for f in os.listdir(kf) if re.fullmatch(r"REQ-\d{3}\.md", f))
         biezace = {}
         for f in pliki:
@@ -139,7 +151,7 @@ def stan(katalog):
 
     # --- ARCH: jeden plik na funkcję, rekord bramki 2a podaje skrót zatwierdzonej treści
     ka = p("architektura")
-    podpisane = set(re.findall(RE_SKROT, tekst(p("architektura", "BRAMKA-2a.md")))) if os.path.exists(p("architektura", "BRAMKA-2a.md")) else set()
+    podpisane = set(re.findall(RE_SKROT, zgoda("architektura", "BRAMKA-2a.md") or ""))
     for f in sorted(os.listdir(ka)) if os.path.isdir(ka) else []:
         if re.fullmatch(r"ARCH-\d{3}\.md", f):
             sk = skrot(os.path.join(ka, f))
