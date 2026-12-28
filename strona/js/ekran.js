@@ -1,8 +1,8 @@
+/** Komunikaty pod polem; stan bez wpisu niczego tam nie pokazuje. */
 const KOMUNIKATY = {
   pusta: 'Podaj nazwę nawyku',
   powtorzona: 'Taki nawyk już jest na liście',
   niezapisane: 'Nie udało się zapisać zmian. Spróbuj ponownie.',
-  nieczytelne: 'Nie udało się odczytać zapisanych nawyków.',
 };
 
 const element = (id) => document.getElementById(id);
@@ -28,7 +28,7 @@ export function pokazListe(lista) {
 export function pokazNieczytelne() {
   element('lista').replaceChildren();
   element('dodawanie').hidden = true;
-  element('nieczytelne').textContent = KOMUNIKATY.nieczytelne;
+  element('nieczytelne').textContent = 'Nie udało się odczytać zapisanych nawyków.';
 }
 
 export function pokazKomunikat(tekst) {

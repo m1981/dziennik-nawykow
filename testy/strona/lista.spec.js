@@ -217,3 +217,34 @@ test('ARCH-001 reguła 3: dane nieczytelne dopiero przy dodawaniu: ekran z REQ-0
   await widacNieczytelne(p);
   expect(await zapisane(p)).toBe('to nie jest lista nawyków');
 });
+
+/** Powrót użytkownika do strony: przeglądarka zgłasza wtedy `visibilitychange`, a strona nie jest ukryta. */
+const wroc = async (p) => {
+  expect(await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); return document.hidden; }), 'strona jest widoczna').toBe(false);
+};
+
+test('ARCH-001 reguła 2: po powrocie do strony widać nawyk dodany w drugiej karcie', async ({ context }) => {
+  const [a, b] = [await zCzytaniem(context), await otworz(context)];
+  await dodaj(b, 'Spacer');
+  await expect(nawyki(b)).toHaveText(['Czytanie', 'Spacer']);
+  await wroc(a);
+  await expect(nawyki(a)).toHaveText(['Czytanie', 'Spacer']);
+});
+
+test('ARCH-001 reguła 2: odświeżenie po powrocie nie zmienia tekstu w polu dodawania', async ({ context }) => {
+  const [a, b] = [await zCzytaniem(context), await otworz(context)];
+  await pole(a).fill('  Woda');
+  await dodaj(b, 'Spacer');
+  await expect(nawyki(b)).toHaveText(['Czytanie', 'Spacer']);
+  await wroc(a);
+  await expect(nawyki(a)).toHaveText(['Czytanie', 'Spacer']);
+  await expect(pole(a)).toHaveValue('  Woda');
+});
+
+test('ARCH-001 reguły 2 i 3: dane nieczytelne po powrocie do strony: ekran z REQ-009, dane bez zmian', async ({ context }) => {
+  const p = await zCzytaniem(context);
+  await zapiszWprost(p, 'to nie jest lista nawyków');
+  await wroc(p);
+  await widacNieczytelne(p);
+  expect(await zapisane(p)).toBe('to nie jest lista nawyków');
+});
