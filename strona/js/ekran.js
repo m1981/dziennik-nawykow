@@ -13,15 +13,10 @@ const zTekstem = (znacznik, tekst) => {
   return nowy;
 };
 
-/** Pole dodawania zostaje na ekranie tam, gdzie było, choć lista nad nim urosła. */
 export function pokazListe(lista) {
-  const formularz = element('dodawanie');
-  const przed = formularz.getBoundingClientRect().top;
   element('nieczytelne').textContent = '';
   element('lista').replaceChildren(...lista.map(({ nazwa }) => zTekstem('li', nazwa)));
-  const pierwszyRaz = formularz.hidden;
-  formularz.hidden = false;
-  if (!pierwszyRaz) window.scrollBy(0, formularz.getBoundingClientRect().top - przed);
+  element('dodawanie').hidden = false;
 }
 
 /** Zamiast pustej listy, która wyglądałaby jak utrata danych (REQ-009). */
@@ -53,6 +48,8 @@ export function podlacz({ ogranicz, otworz, dodaj }) {
     pokaz(wynik);
     pokazKomunikat(KOMUNIKATY[wynik.blad ?? wynik.stan] ?? '');
     if (wynik.stan === 'zapisane') pole.value = '';
+    // Lista nad polem urosła, a klawiatura telefonu zasłania dół ekranu.
+    element('dodawanie').scrollIntoView({ block: 'nearest' });
   });
 
   // Po powrocie do strony lista mogła się zmienić w innej karcie (ARCH-001, rozdz. 4, reguła 2).
