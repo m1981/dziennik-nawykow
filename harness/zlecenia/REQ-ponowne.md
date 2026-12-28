@@ -27,7 +27,7 @@ Nie oceniasz tych plików od nowa.
 - jednoznaczne; w zakresie funkcji z planu i bez kolizji z listą „nie robimy”; jedno wymaganie w jednym pliku;
 - zestaw: kompletność wobec planu i decyzji operatora, spójność, pokrycie ścieżkami.
 
-**Klasy uwag:** „blokuje” (plik dostaje `odrzucone`), „do poprawy” (trafia do kolejki, plik dostaje `zweryfikowane`), „do wiadomości operatora”. Uwagi „blokuje” i „do poprawy” mają gotowe brzmienie. To jest ostatnia runda przed bramką: klasę „blokuje” dawaj tylko wadzie, z którą wymagania nie da się zatwierdzić ani przetestować.
+**Klasy uwag:** „blokuje” (plik dostaje `odrzucone`), „do poprawy” (trafia do kolejki, plik dostaje `zweryfikowane`), „do wiadomości operatora”. Uwagi „blokuje” i „do poprawy” mają gotowe brzmienie. To jest ostatnia runda przed bramką: klasę „blokuje” dawaj tylko wadzie, z którą wymagania nie da się zatwierdzić ani przetestować, albo która uniemożliwi późniejszy krok: wykonanie ścieżki albo przejście bramki z planu. Wskaż ten krok.
 
 **Wynik:** jeden nowy plik `wymagania/{FUNKCJA}/przeglady/PRZEGLAD-{NR}.md`. Żadnego innego pliku nie tworzysz ani nie zmieniasz; nie robisz commitów. Układ:
 

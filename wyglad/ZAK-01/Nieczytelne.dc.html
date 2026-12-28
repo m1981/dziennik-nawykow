@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Nie da się odczytać listy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#2447A8}a:hover{color:#1A3580}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #FBFCFD; color: #1C2B4A; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<div aria-hidden="true" style="position: absolute; left: 50px; top: 0; bottom: 0; width: 2px; background: #E58A8A"></div>
+<h1 style="margin: 0; padding: 36px 20px 18px 68px; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.3px; border-bottom: 1px solid #BFD0E4">Dziennik nawyków</h1>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 28px 20px 0 68px">
+<p role="alert" style="margin: 0 0 8px; font-size: 19px; line-height: 27px">Nie udało się odczytać zapisanych nawyków.</p>
+<button type="button" style="height: 48px; border: 0; border-radius: 8px; background: #2447A8; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 600">Spróbuj ponownie</button>
+<button type="button" style="height: 48px; border: 1.5px solid #6B7FA3; border-radius: 8px; background: #FFFFFF; color: #2447A8; font: inherit; font-size: 17px; font-weight: 600">Zacznij od pustej listy</button>
+</div>
+<div style="flex: 1"></div>
+<div style="padding: 16px 20px 24px 68px; font-size: 13px; line-height: 19px; color: #45557A"><div>wersja 86285a2</div><div>paczka f144b8b6</div><div>kandydat — nie wydanie</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

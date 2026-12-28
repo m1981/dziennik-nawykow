@@ -6,7 +6,8 @@ Ta instrukcja jest dla każdego, kto tu pracuje: agenta piszącego treść, agen
 
 | Rola | Co robi | Czego nie robi |
 |---|---|---|
-| Autor (agent) | pisze treść obiektów: plan, wymagania, architekturę, projekt, testy, kod | nie zmienia stanów, nie pisze zapisów przeglądu, nie pisze rekordów bramek za operatora |
+| Autor (agent) | pisze plan, wymagania, architekturę albo kod | nie zmienia stanów, nie pisze zapisów przeglądu; w rekordzie bramki tylko wkleja dosłownie pytanie i odpowiedź operatora |
+| Autor testów (agent, inna sesja niż autor kodu) | pisze testy z treści wymagania, przed kodem | nie pisze testów z kodu; nie pisze kodu, który te testy sprawdzają |
 | Weryfikator (agent, nowa sesja) | czyta tylko pliki wskazane w zleceniu i pisze zapis przeglądu | nie poprawia sprawdzanej treści |
 | Mechanizm (`harness/stan.py`, CI) | liczy skróty, sprawdza reguły, wylicza stany | nie ocenia treści |
 | Operator | zatwierdza w bramkach; tylko on otwiera ponownie rzecz zatwierdzoną | — |
@@ -28,6 +29,8 @@ Ta instrukcja jest dla każdego, kto tu pracuje: agenta piszącego treść, agen
 | `wymagania/ZAK-nn/SCIEZKI.md` | lista głównych ścieżek funkcji (plan, rozdz. 5) |
 | `wymagania/ZAK-nn/przeglady/PRZEGLAD-nn.md` | zapis przeglądu wymagań funkcji |
 | `wymagania/ZAK-nn/BRAMKA-2.md` | rekord bramki 2: zatwierdzenie wymagań funkcji |
+| `architektura/ARCH-nnn.md` | budowa funkcji; `architektura/BRAMKA-2a.md` to rekord jej zatwierdzenia; `architektura/przeglady/` to zapisy przeglądów, także kodu |
+| `wyglad/ZAK-nn/` | makieta wybrana przez operatora |
 | `harness/` | mechanizm, jego testy i teksty zleceń dla weryfikatora |
 
 Identyfikatory: CEL-01, ZAK-01, REQ-001, ARCH-001, DES-001, TC-001, PRB-001, REL-0.1. Numer wymagania jest jeden w całym repozytorium i nie wraca do użycia.
@@ -59,6 +62,36 @@ Zapis przeglądu zawiera tabelę `| Plik | SHA-256 | Wynik |`, w której wynik k
 3. Weryfikator dostaje zlecenie z `harness/zlecenia/` i te skróty; pisze zapis przeglądu.
 4. Poprawki z gotowym brzmieniem autor wprowadza słowo w słowo. Potem jest jedna wąska runda sprawdzenia: tylko różnica i zgodność z brzmieniem z przeglądu. Uwagi z tej rundy, które nie blokują, trafiają do kolejki, nie do treści. Uwaga, której niepoprawienie uniemożliwia wykonanie kroku ścieżki albo przejście bramki opisanych w planie lub w modelu stanu, ma klasę „blokuje”, nawet jeśli nie przeszkadza w bieżącym zatwierdzeniu; recenzent wskazuje w uwadze ten krok.
 5. Operator zatwierdza zestaw w bramce 2; powstaje rekord i gałąź trafia do `main`.
+6. **Architektura.** Autor pisze `ARCH-nnn.md`, weryfikator sprawdza ją według `harness/zlecenia/ARCH.md`, operator zatwierdza w bramce 2a. Skrót stoi w pytaniu, a pytanie dotyczy jednej rzeczy; w odpowiedzi wystarczy „zatwierdzam”.
+7. **Przyrost**, w kolejności z architektury (rozdz. 7). Autor testów pisze testy z wymagania i pokazuje, że oblewają. Autor kodu pisze kod. Weryfikator sprawdza kod i testy. Gotowe: CI przechodzi, a przegląd nie ma uwag „blokuje”. Przyrost rozlicza się tylko tymi krokami ścieżek, których funkcje już istnieją. Kto wpuszcza kod do `main`: pytanie do operatora, D28.
+8. **Próba na telefonie.** Operator otwiera adres podglądu i przechodzi ścieżki przyrostu. Zapis: ścieżka, wersja i paczka ze strony, telefon, dosłowne słowa, data. „OK” bez wersji nie jest dowodem.
+9. **Kandydat, bramka 4.** Kryteria: plan, rozdz. 5. Bez próby na telefonie operatora wydania nie ma.
+10. **Wydanie, bramka 5.** Operator odbiera, CI publikuje tę samą paczkę pod adresem wydania. Wydania się nie zmienia; poprawka to następne wydanie.
+
+| Bramka | Co zatwierdza operator | Rekord |
+|---|---|---|
+| 1 | plan | `plan/BRAMKA-1.md` |
+| 2 | wymagania i ścieżki funkcji | `wymagania/ZAK-nn/BRAMKA-2.md` |
+| 2a | architekturę | `architektura/BRAMKA-2a.md` |
+| 3 | zmianę rzeczy wydanej | nieużywana do pierwszego wydania |
+| 4 | kandydata, po próbie na telefonie | powstanie przy REL-0.1 |
+| 5 | wydanie | powstanie przy REL-0.1 |
+| 6 | czy cel osiągnięty | odłożona, plan, rozdz. 1 |
+
+## Do zrobienia przed REL-0.1
+
+Lista z przeglądu spójności z 2026-12-28. Rzeczy zatwierdzonych nie zmieniamy po cichu; stoją tu, dopóki operator nie otworzy ich ponownie.
+
+| Co | Dlaczego | Kiedy |
+|---|---|---|
+| Krok 2: GS-03 ze stanem po GS-01; test REQ-008, punkt 3, z prawdziwym dodaniem nawyku | GS-03 i REQ-005 zakładają zmianę nazwy i usuwanie, które powstają w kroku 3 | krok 2 |
+| Krótka próba na iPhonie po kroku 2: dodaj, zamknij Safari, otwórz | sprawdza decyzję A-5 (`localStorage`), zanim stanie na niej reszta | krok 2 |
+| Pole dodawania czyści się tylko po udanym dodaniu, a nie po każdym `zapisane` | ARCH-001, rozdz. 2, mówi szerzej niż REQ-001; wygrywa wymaganie | krok 3 |
+| Zmiana nazwy nawyku usuniętego w drugiej karcie: ustalić komunikat | ARCH-001 nie mówi, co z wpisanym tekstem | krok 3 |
+| Raport gotowości i stan „przetestowane” liczone przez program | żądają ich kryteria 1 i 3 planu, a nic ich nie tworzy | przed kandydatem |
+| Publikacja wydania: `app/`, przekierowanie, `podglad/` obok; kontrola „jest już wydanie” tylko przy publikacji | dziś CI odrzuci każdą zmianę kodu po pierwszym wydaniu | przed bramką 5 |
+| Ponowne otwarcie planu: uwagi W3, wyjątek dla ZAK-04 w CI, warunki startu próby na iPhonie | zapowiedziane „po bramce 2a” | przed wymaganiami REL-0.2 |
+| `stan.py`: rekord odmowy, ponowne otwarcie, drugi plik architektury, rekord bez skrótu, odrzucone `SCIEZKI.md` | program zgłasza błąd albo milczy; najpierw testy tych przypadków | przed wymaganiami REL-0.2 |
 
 ## Czego szkielet v0 jeszcze nie pilnuje
 
@@ -69,4 +102,5 @@ Te braki są znane i zapisane jako obserwacje procesu; do ich usunięcia reguły
 - **Pliki mechanizmu nie są chronione** przed zmianą przez autora (Z1).
 - **Weryfikatora uruchamia sesja nadrzędna (oficer)** na stałe polecenie operatora, nie CI (Z3).
 - **Anulowanie wymagania** nie jest obsłużone.
-- Mechanizm zna tylko plan i wymagania; architektura, projekt, testy, problemy i wydania dojdą z kolejnymi krokami.
+- Mechanizm zna plan, wymagania i zgodność ARCH-001 z rekordem bramki 2a. Nie czyta przeglądów planu i architektury. Testy, problemy i wydania dojdą z kolejnymi krokami.
+- Szkic na `main` nie jest błędem kontroli.

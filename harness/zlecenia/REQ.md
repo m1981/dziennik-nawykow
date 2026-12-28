@@ -16,7 +16,7 @@ Nie czytasz innych plików tego ani żadnego innego repozytorium, w tym instrukc
 **Najpierw** policz `sha256sum` każdego pliku z tabeli i porównaj z tabelą. Przy niezgodności przerwij i zapisz to jako wynik.
 
 **Oceniasz każde wymaganie osobno:**
-- **Testowalne:** warunek sprawdzenia nazywa obserwowalny wynik i sposób sprawdzenia na urządzeniu.
+- **Testowalne:** warunek sprawdzenia nazywa obserwowalny wynik i sposób sprawdzenia: na urządzeniu albo tylko automatycznie, z powodem.
 - **Jednoznaczne:** dwie osoby zrozumieją je tak samo; nie ma słów „odpowiednio”, „szybko”, „wygodnie” bez miary.
 - **W zakresie:** wynika z opisu funkcji w planie (rozdz. 3) i nie koliduje z listą „nie robimy” (rozdz. 7) ani z zakresem innej funkcji.
 - **Jedno wymaganie w jednym pliku;** bez narzucania rozwiązania technicznego, chyba że plan je narzuca.
@@ -30,6 +30,8 @@ Nie czytasz innych plików tego ani żadnego innego repozytorium, w tym instrukc
 - **blokuje** — z tą wadą wymagania nie da się zatwierdzić ani przetestować; plik dostaje wynik `odrzucone`;
 - **do poprawy** — wada, która nie przeszkadza w zatwierdzeniu; trafia do kolejki, plik dostaje wynik `zweryfikowane`;
 - **do wiadomości operatora** — wybór, który należy do operatora (np. decyzja produktowa ukryta w wymaganiu).
+
+Klasę „blokuje” ma też uwaga, której niepoprawienie uniemożliwi późniejszy krok: wykonanie ścieżki albo przejście bramki z planu, nawet jeśli nie przeszkadza w tym zatwierdzeniu. Wskaż ten krok.
 
 Każda uwaga „blokuje” i „do poprawy” ma gotowe brzmienie poprawki.
 
