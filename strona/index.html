@@ -11,7 +11,16 @@
 <body>
 <main>
 <h1>Dziennik nawyków</h1>
-<p>Lista nawyków pojawi się tu w następnym kroku.</p>
+<p id="nieczytelne" role="alert"></p>
+<ul id="lista" role="list"></ul>
+<form id="dodawanie" hidden>
+<label for="nazwa">Nowy nawyk</label>
+<div>
+<input id="nazwa" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" aria-describedby="komunikat">
+<button>Dodaj</button>
+</div>
+<p id="komunikat" role="alert"></p>
+</form>
 </main>
 <footer id="wersja"></footer>
 </body>

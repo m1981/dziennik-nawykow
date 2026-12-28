@@ -1,6 +1,20 @@
-:root { color-scheme: light dark; }
-body { margin: 0; min-height: 100svh; display: flex; flex-direction: column; font: 1.0625rem/1.5 system-ui, sans-serif; }
-main { flex: 1; padding: 1rem; }
-h1 { font-size: 1.5rem; }
-footer { min-height: 4.5rem; padding: 1rem; font-size: 0.875rem; }
+/* Wygląd: wyglad/ZAK-01, wariant B. Kartka z linią marginesu; miejsce przed linią czeka na odhaczanie (ZAK-02). */
+:root { color-scheme: light; --atrament: #1c2b4a; --blady: #45557a; --linia: #bfd0e4; --niebieski: #2447a8; --czerwony: #a8261d; --tekst: 4.25rem; }
+body { margin: 0; position: relative; min-height: 100svh; display: flex; flex-direction: column; background: #fbfcfd; color: var(--atrament); font: 1.1875rem/1.32 system-ui, sans-serif; }
+body::before { content: ''; position: absolute; left: 3.125rem; top: 0; bottom: 0; width: 2px; background: #e58a8a; }
+main { flex: 1; }
+h1 { margin: 0; padding: 2.25rem 1.25rem 1.125rem var(--tekst); border-bottom: 1px solid var(--linia); font-size: 1.625rem; line-height: 2rem; letter-spacing: -0.3px; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { display: flex; align-items: center; box-sizing: border-box; min-height: 3.625rem; padding: 0.625rem 1.25rem 0.625rem var(--tekst); border-bottom: 1px solid var(--linia); overflow-wrap: anywhere; }
+form { padding: 1.25rem 1rem 1.25rem var(--tekst); }
+form div { display: flex; gap: 0.5rem; margin-top: 0.375rem; }
+label { font-size: 0.9375rem; color: var(--blady); }
+input, button { box-sizing: border-box; height: 3rem; border-radius: 8px; font: inherit; font-size: 1.0625rem; }
+input { flex: 1; min-width: 0; padding: 0 0.75rem; border: 1.5px solid #6b7fa3; background: #fff; color: inherit; }
+button { padding: 0 1.125rem; border: 0; background: var(--niebieski); color: #fff; font-weight: 600; }
+:focus-visible { outline: 3px solid var(--niebieski); outline-offset: 2px; }
+[role=alert] { margin: 0; }
+#komunikat { min-height: 1.5rem; padding-top: 0.375rem; font-size: 0.9375rem; color: var(--czerwony); }
+#nieczytelne:not(:empty) { padding: 1.75rem 1.25rem 0 var(--tekst); }
+footer { min-height: 4rem; padding: 1rem 1.25rem 1.5rem var(--tekst); font-size: 0.8125rem; line-height: 1.46; color: var(--blady); }
 footer p { margin: 0; }
