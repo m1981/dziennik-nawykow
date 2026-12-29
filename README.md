@@ -2,6 +2,8 @@
 
 Aplikacja próbna: prosty dziennik nawyków. Etap 1 — aplikacja w przeglądarce (HTML, CSS, JavaScript bez bibliotek); etap 2 — Kotlin dla iOS i Androida. Służy do sprawdzenia procesu wytwarzania opisanego w repozytorium `m1981/iso-29110-5-1` (`interpretations/harness/`).
 
+**Projekt zamrożony od 2026-12-29** (operator: „d33 tak”). Działa dodawanie i trwała lista. Po wznowieniu następna jest zmiana nazwy i usuwanie.
+
 **Co obowiązuje, od najważniejszego:**
 
 1. słowa operatora w rekordach bramek i treść, której dotyczą (`BRAMKA-*.md`);
